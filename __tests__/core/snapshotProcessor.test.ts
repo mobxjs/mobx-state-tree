@@ -960,6 +960,52 @@ describe("snapshotProcessor", () => {
         expect(store.prop).toBe("b")
     })
 
+    test("1897 - snapshotProcessor does not modify the type it wraps", () => {
+        const Todo1 = types.model({ text: types.maybe(types.string) })
+        const Todo2 = types.snapshotProcessor(Todo1, {
+            preProcessor() {
+                return { text: "todo2 text" }
+            }
+        })
+        expect(Todo1.create().text).toBeUndefined()
+        const todo2 = Todo2.create()
+        expect(todo2.text).toBe("todo2 text")
+        expect(Todo1.create().text).toBeUndefined()
+        expect(clone(Todo1.create()).text).toBeUndefined()
+        // cloning still goes through the processor
+        expect(clone(todo2).text).toBe("todo2 text")
+    })
+
+    test("1897 - snapshotProcessor does not modify a wrapped primitive type", () => {
+        const Model = types.model({
+            s: types.snapshotProcessor(types.string, {
+                preProcessor(sn: string) {
+                    return sn.toUpperCase()
+                }
+            })
+        })
+        expect(Model.create({ s: "a" }).s).toBe("A")
+        expect(types.string.create("b")).toBe("b")
+    })
+
+    test("1897 - nested snapshotProcessors clone through the outer processor", () => {
+        const Inner = types.snapshotProcessor(types.model({ x: types.number }), {
+            preProcessor(sn: { x: number }) {
+                return { x: sn.x + 1 }
+            }
+        })
+        const Outer = types.snapshotProcessor(Inner, {
+            preProcessor(sn: { x: number }) {
+                return { x: sn.x * 10 }
+            }
+        })
+        const inner = Inner.create({ x: 1 })
+        const outer = Outer.create({ x: 1 })
+        expect(outer.x).toBe(11)
+        expect(clone(outer).x).toBe(111)
+        expect(clone(inner).x).toBe(3)
+    })
+
     if (process.env.NODE_ENV !== "production") {
         test("it should fail if given incorrect processor", () => {
             expect(() => {

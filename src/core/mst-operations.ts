@@ -672,7 +672,7 @@ export function clone<T extends IAnyStateTreeNode>(
     assertIsStateTreeNode(source, 1)
 
     const node = getStateTreeNode(source)
-    return node.type.create(
+    return (node.snapshotProcessorType || node.type).create(
         node.snapshot,
         keepEnvironment === true
             ? node.root.environment
