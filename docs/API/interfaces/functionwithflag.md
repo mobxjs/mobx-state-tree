@@ -4,7 +4,7 @@ title: "FunctionWithFlag"
 sidebar_label: "FunctionWithFlag"
 ---
 
-[mobx-state-tree - v9.0.3](../index.md) › [FunctionWithFlag](functionwithflag.md)
+[mobx-state-tree - v9.0.4](../index.md) › [FunctionWithFlag](functionwithflag.md)
 
 ## Hierarchy
 

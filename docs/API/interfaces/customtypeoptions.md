@@ -4,7 +4,7 @@ title: "CustomTypeOptions"
 sidebar_label: "CustomTypeOptions"
 ---
 
-[mobx-state-tree - v9.0.3](../index.md) › [CustomTypeOptions](customtypeoptions.md)
+[mobx-state-tree - v9.0.4](../index.md) › [CustomTypeOptions](customtypeoptions.md)
 
 ## Type parameters
 
