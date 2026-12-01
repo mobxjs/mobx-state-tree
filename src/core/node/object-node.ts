@@ -103,6 +103,8 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
     isProtectionEnabled = true
     middlewares?: IMiddleware[] = undefined
     hasSnapshotPostProcessor = false
+    // the outermost snapshotProcessor this node was created through, used by clone()
+    snapshotProcessorType?: IAnyType = undefined
 
     private _applyPatches?: (patches: IJsonPatch[]) => void = undefined
 

@@ -82,11 +82,9 @@ class SnapshotProcessor<IT extends IAnyType, CustomC, CustomS> extends BaseType<
     }
 
     private _fixNode(node: this["N"]): void {
-        // the node has to use these methods rather than the original type ones
-        proxyNodeTypeMethods(node.type, this, "create")
-
         if (node instanceof ObjectNode) {
             node.hasSnapshotPostProcessor = !!this._processors.postProcessor
+            node.snapshotProcessorType = this
         }
         const oldGetSnapshot = node.getSnapshot
         node.getSnapshot = () => this.postProcessSnapshot(oldGetSnapshot.call(node), node) as any
@@ -194,16 +192,6 @@ class SnapshotProcessor<IT extends IAnyType, CustomC, CustomS> extends BaseType<
         }
         const processedSn = this.preProcessSnapshot(snapshot)
         return this._subtype.isMatchingSnapshotId(current as any, processedSn)
-    }
-}
-
-function proxyNodeTypeMethods(
-    nodeType: any,
-    snapshotProcessorType: any,
-    ...methods: (keyof SnapshotProcessor<any, any, any>)[]
-) {
-    for (const method of methods) {
-        nodeType[method] = snapshotProcessorType[method].bind(snapshotProcessorType)
     }
 }
 
