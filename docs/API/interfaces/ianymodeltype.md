@@ -4,7 +4,7 @@ title: "IAnyModelType"
 sidebar_label: "IAnyModelType"
 ---
 
-[mobx-state-tree - v9.0.3](../index.md) › [IAnyModelType](ianymodeltype.md)
+[mobx-state-tree - v9.0.4](../index.md) › [IAnyModelType](ianymodeltype.md)
 
 Any model type.
 

@@ -4,7 +4,7 @@ title: "ISnapshotProcessors"
 sidebar_label: "ISnapshotProcessors"
 ---
 
-[mobx-state-tree - v9.0.3](../index.md) › [ISnapshotProcessors](isnapshotprocessors.md)
+[mobx-state-tree - v9.0.4](../index.md) › [ISnapshotProcessors](isnapshotprocessors.md)
 
 Snapshot processors.
 
@@ -33,7 +33,7 @@ Snapshot processors.
 
 ▸ **postProcessor**(`snapshot`: IT["SnapshotType"], `node`: [Instance](../index.md#instance)‹IT›): *_CustomOrOther‹CustomS, IT["SnapshotType"]›*
 
-*Defined in [src/types/utility-types/snapshotProcessor.ts:235](https://github.com/mobxjs/mobx-state-tree/blob/0bad7fc1/src/types/utility-types/snapshotProcessor.ts#L235)*
+*Defined in [src/types/utility-types/snapshotProcessor.ts:223](https://github.com/mobxjs/mobx-state-tree/blob/e402b3b1/src/types/utility-types/snapshotProcessor.ts#L223)*
 
 Function that transforms an output snapshot.
 
@@ -52,7 +52,7 @@ ___
 
 ▸ **preProcessor**(`snapshot`: _CustomOrOther‹CustomC, IT["CreationType"]›): *IT["CreationType"]*
 
-*Defined in [src/types/utility-types/snapshotProcessor.ts:229](https://github.com/mobxjs/mobx-state-tree/blob/0bad7fc1/src/types/utility-types/snapshotProcessor.ts#L229)*
+*Defined in [src/types/utility-types/snapshotProcessor.ts:217](https://github.com/mobxjs/mobx-state-tree/blob/e402b3b1/src/types/utility-types/snapshotProcessor.ts#L217)*
 
 Function that transforms an input snapshot.
 

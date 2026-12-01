@@ -4,7 +4,7 @@ title: "IType"
 sidebar_label: "IType"
 ---
 
-[mobx-state-tree - v9.0.3](../index.md) › [IType](itype.md)
+[mobx-state-tree - v9.0.4](../index.md) › [IType](itype.md)
 
 A type, either complex or simple.
 

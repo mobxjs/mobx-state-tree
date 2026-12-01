@@ -4,7 +4,7 @@ title: "IModelReflectionData"
 sidebar_label: "IModelReflectionData"
 ---
 
-[mobx-state-tree - v9.0.3](../index.md) › [IModelReflectionData](imodelreflectiondata.md)
+[mobx-state-tree - v9.0.4](../index.md) › [IModelReflectionData](imodelreflectiondata.md)
 
 ## Hierarchy
 
@@ -29,7 +29,7 @@ sidebar_label: "IModelReflectionData"
 
 • **actions**: *string[]*
 
-*Defined in [src/core/mst-operations.ts:863](https://github.com/mobxjs/mobx-state-tree/blob/1cd1d953/src/core/mst-operations.ts#L863)*
+*Defined in [src/core/mst-operations.ts:863](https://github.com/mobxjs/mobx-state-tree/blob/e402b3b1/src/core/mst-operations.ts#L863)*
 
 ___
 
@@ -37,7 +37,7 @@ ___
 
 • **flowActions**: *string[]*
 
-*Defined in [src/core/mst-operations.ts:866](https://github.com/mobxjs/mobx-state-tree/blob/1cd1d953/src/core/mst-operations.ts#L866)*
+*Defined in [src/core/mst-operations.ts:866](https://github.com/mobxjs/mobx-state-tree/blob/e402b3b1/src/core/mst-operations.ts#L866)*
 
 ___
 
@@ -47,7 +47,7 @@ ___
 
 *Inherited from [IModelReflectionPropertiesData](imodelreflectionpropertiesdata.md).[name](imodelreflectionpropertiesdata.md#name)*
 
-*Defined in [src/core/mst-operations.ts:833](https://github.com/mobxjs/mobx-state-tree/blob/1cd1d953/src/core/mst-operations.ts#L833)*
+*Defined in [src/core/mst-operations.ts:833](https://github.com/mobxjs/mobx-state-tree/blob/e402b3b1/src/core/mst-operations.ts#L833)*
 
 ___
 
@@ -57,7 +57,7 @@ ___
 
 *Inherited from [IModelReflectionPropertiesData](imodelreflectionpropertiesdata.md).[properties](imodelreflectionpropertiesdata.md#properties)*
 
-*Defined in [src/core/mst-operations.ts:834](https://github.com/mobxjs/mobx-state-tree/blob/1cd1d953/src/core/mst-operations.ts#L834)*
+*Defined in [src/core/mst-operations.ts:834](https://github.com/mobxjs/mobx-state-tree/blob/e402b3b1/src/core/mst-operations.ts#L834)*
 
 #### Type declaration:
 
@@ -69,7 +69,7 @@ ___
 
 • **views**: *string[]*
 
-*Defined in [src/core/mst-operations.ts:864](https://github.com/mobxjs/mobx-state-tree/blob/1cd1d953/src/core/mst-operations.ts#L864)*
+*Defined in [src/core/mst-operations.ts:864](https://github.com/mobxjs/mobx-state-tree/blob/e402b3b1/src/core/mst-operations.ts#L864)*
 
 ___
 
@@ -77,4 +77,4 @@ ___
 
 • **volatile**: *string[]*
 
-*Defined in [src/core/mst-operations.ts:865](https://github.com/mobxjs/mobx-state-tree/blob/1cd1d953/src/core/mst-operations.ts#L865)*
+*Defined in [src/core/mst-operations.ts:865](https://github.com/mobxjs/mobx-state-tree/blob/e402b3b1/src/core/mst-operations.ts#L865)*
