@@ -194,28 +194,29 @@ export abstract class BaseReferenceType<IT extends IAnyComplexType> extends Simp
         if (!storedRefParentValue) {
             return
         }
+        const removeRef = () => {
+            applyPatch(storedRefNode.root.storedValue, {
+                op: "remove",
+                path: storedRefNode.path
+            })
+        }
         this.onInvalidated!({
             cause,
             parent: storedRefParentValue,
             invalidTarget: refTargetNode ? refTargetNode.storedValue : undefined,
             invalidId: referenceId,
             replaceRef(newRef) {
+                if (newRef === undefined && isModelType(storedRefParentNode.type)) {
+                    removeRef()
+                    return
+                }
                 applyPatch(storedRefNode.root.storedValue, {
                     op: "replace",
                     value: newRef,
                     path: storedRefNode.path
                 })
             },
-            removeRef() {
-                if (isModelType(storedRefParentNode.type)) {
-                    this.replaceRef(undefined as any)
-                } else {
-                    applyPatch(storedRefNode.root.storedValue, {
-                        op: "remove",
-                        path: storedRefNode.path
-                    })
-                }
-            }
+            removeRef
         })
     }
 

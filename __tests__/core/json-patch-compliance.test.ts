@@ -239,4 +239,39 @@ describe("applyPatch", () => {
         )
         expect(getSnapshot(instance)).toEqual({ title: "hello" })
     })
+
+    test("rejects remove and replace when the property is undefined", () => {
+        const Model = types.model({ a: types.maybe(types.string) })
+        const instance = Model.create({})
+
+        expect(() => applyPatch(instance, { op: "remove", path: "/a" })).toThrow(
+            "the property 'a' is undefined, so there is nothing to remove"
+        )
+        expect(() => applyPatch(instance, { op: "replace", path: "/a", value: "x" })).toThrow(
+            "the property 'a' is undefined, so there is nothing to replace"
+        )
+        expect(getSnapshot(instance)).toEqual({ a: undefined })
+    })
+
+    test("rejects add and replace without a value", () => {
+        const Model = types.model({ a: types.maybe(types.string) })
+        const instance = Model.create({ a: "x" })
+
+        expect(() => applyPatch(instance, { op: "replace", path: "/a" })).toThrow(
+            "'replace' requires a value"
+        )
+        expect(() => applyPatch(instance, { op: "add", path: "/a" })).toThrow(
+            "'add' requires a value"
+        )
+        expect(getSnapshot(instance)).toEqual({ a: "x" })
+    })
+
+    test("add replaces a property that already has a value", () => {
+        const Model = types.model({ a: types.maybe(types.string) })
+        const instance = Model.create({ a: "x" })
+
+        applyPatch(instance, { op: "add", path: "/a", value: "y" })
+
+        expect(getSnapshot(instance)).toEqual({ a: "y" })
+    })
 })

@@ -43,4 +43,4 @@ Patches are meant to be applied to a model instance of the same type, with `appl
 
 **Snapshot processors.** A snapshot processor maps whole snapshots, so it cannot translate a patch path. Patch paths and primitive values describe the instance before post-processing, while a node value inside a patch carries that node's post-processed snapshot. In a tree with post-processing, patch paths can therefore point at members that the post-processed snapshot names differently.
 
-With no snapshot processor in the tree, and patches recorded after this release, the recorded patches apply to a JSON snapshot and reproduce the later JSON snapshot. When you do need to move state between snapshots, `applySnapshot` and `getSnapshot` remain the safe pair.
+With no snapshot processor in the tree, and patches recorded after this release, patches for model properties apply to a JSON snapshot and reproduce the later JSON snapshot. An `undefined` value inside a `types.map` or `types.array` is still recorded as a patch without a `value` member. When you do need to move state between snapshots, `applySnapshot` and `getSnapshot` remain the safe pair.

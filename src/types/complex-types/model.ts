@@ -55,6 +55,7 @@ import {
     mobxShallow,
     optional,
     typeCheckFailure,
+    typecheck,
     typecheckInternal
 } from "../../internal"
 
@@ -795,24 +796,29 @@ export class ModelType<
     }
 
     applyPatchLocally(node: this["N"], subpath: string, patch: IJsonPatch): void {
-        if (patch.op === "remove" && subpath) {
-            // `remove` only appears for properties that were `undefined`, which are absent from the
-            // JSON snapshot. Assigning `undefined` restores that state. Properties that cannot be
-            // `undefined` keep rejecting it, so the check does not depend on dev-mode type checking.
-            const childType = this.properties[subpath]
-            if (childType && !childType.is(undefined)) {
-                throw new MstError(
-                    `Error while converting \`undefined\` to \`${childType.name}\`: ` +
-                        `value \`undefined\` is not assignable to type: \`${childType.name}\``
-                )
-            }
-            ;(node.storedValue as any)[subpath] = undefined
-            return
-        }
-        if (!(patch.op === "replace" || patch.op === "add")) {
+        if (!(patch.op === "replace" || patch.op === "add" || (patch.op === "remove" && subpath))) {
             throw new MstError(`object does not support operation ${patch.op}`)
         }
-        ;(node.storedValue as any)[subpath] = patch.value
+        const childType = this.properties[subpath]
+        if (childType) {
+            // A property whose snapshot is `undefined` is absent from the JSON snapshot, so RFC 6902
+            // treats it as a missing member: `remove` and `replace` need an existing target (4.2,
+            // 4.3), and `add` and `replace` need a `value` (4.1, 4.3).
+            if (patch.op !== "add" && this.getChildNode(node, subpath).snapshot === undefined) {
+                throw new MstError(
+                    `Cannot apply patch, the property '${subpath}' is undefined, so there is nothing to ${patch.op}`
+                )
+            }
+            if (patch.op === "remove") {
+                // Not `typecheckInternal`: production builds must reject this too.
+                typecheck(childType, undefined)
+            } else if (patch.value === undefined) {
+                throw new MstError(
+                    `Cannot apply patch, '${patch.op}' requires a value; use 'remove' to set the property '${subpath}' to undefined`
+                )
+            }
+        }
+        ;(node.storedValue as any)[subpath] = patch.op === "remove" ? undefined : patch.value
     }
 
     applySnapshot(node: this["N"], snapshot: this["C"]): void {
