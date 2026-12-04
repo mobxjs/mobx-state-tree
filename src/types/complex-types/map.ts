@@ -42,8 +42,10 @@ import {
     IAnyModelType,
     asArray,
     cannotDetermineSubtype,
+    destroy,
     getSnapshot,
     isValidIdentifier,
+    withoutReferenceInvalidation,
     ExtractCSTWithSTN,
     devMode,
     createActionInvoker,
@@ -181,8 +183,14 @@ class MSTMap<IT extends IAnyType> extends ObservableMap<string, any> {
             if (!isValidIdentifier(id)) {
                 // try again but this time after creating a node for the value
                 // since it might be an optional identifier
-                const newNode = this.put(mapType.getChildType().create(value, mapNode.environment))
-                return this.put(getSnapshot(newNode))
+                // The node is only created to get its identifier and defaults. It lives outside of
+                // this tree, so its references cannot resolve yet and must not be invalidated.
+                const newNode = withoutReferenceInvalidation(() =>
+                    mapType.getChildType().create(value, mapNode.environment)
+                )
+                const snapshot = getSnapshot(newNode)
+                destroy(newNode)
+                return this.put(snapshot)
             }
             const key = normalizeIdentifier(id)
             this.set(key, value)
