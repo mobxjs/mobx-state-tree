@@ -42,7 +42,6 @@ import {
     IAnyModelType,
     asArray,
     cannotDetermineSubtype,
-    getSnapshot,
     isValidIdentifier,
     ExtractCSTWithSTN,
     devMode,
@@ -181,8 +180,11 @@ class MSTMap<IT extends IAnyType> extends ObservableMap<string, any> {
             if (!isValidIdentifier(id)) {
                 // try again but this time after creating a node for the value
                 // since it might be an optional identifier
-                const newNode = this.put(mapType.getChildType().create(value, mapNode.environment))
-                return this.put(getSnapshot(newNode))
+                // the unborn node is only used to get the generated identifier and defaults
+                const childType = mapType.getChildType()
+                typecheckInternal(childType, value)
+                const unbornNode = childType.instantiate(null, "", mapNode.environment, value)
+                return this.put(unbornNode.getSnapshot())
             }
             const key = normalizeIdentifier(id)
             this.set(key, value)
