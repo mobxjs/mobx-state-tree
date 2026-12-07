@@ -1,4 +1,4 @@
-import { readFileSync } from "fs"
+import { mkdtempSync, readFileSync, rmdirSync, writeFileSync } from "fs"
 import { join } from "path"
 import * as ts from "typescript"
 import { expect, test } from "bun:test"
@@ -66,3 +66,46 @@ test.each([
 
     expect(declared.filter(name => !assigned.includes(name))).toEqual([])
 })
+
+test("emitted declarations typecheck from a strict consumer", () => {
+    const directory = mkdtempSync(join(root, ".mst-declarations-"))
+    try {
+        const library = ts.createProgram([join(root, "src/index.ts")], {
+            ...options,
+            rootDir: join(root, "src"),
+            outDir: join(directory, "dist"),
+            emitDeclarationOnly: true
+        })
+        const output = library.emit()
+        expect(output.emitSkipped).toBe(false)
+        expect(ts.getPreEmitDiagnostics(library).concat(output.diagnostics)).toEqual([])
+
+        const consumer = join(directory, "consumer.ts")
+        writeFileSync(
+            consumer,
+            `
+            import { types, Instance, getSnapshot } from "./dist"
+            const Model = types.model({ value: types.string })
+            const instance: Instance<typeof Model> = Model.create({ value: "ok" })
+            const value: string = getSnapshot(instance).value
+            void value
+        `
+        )
+        // Check the emitted files after stripInternal, without falling back to src/.
+        const program = ts.createProgram([consumer], {
+            strict: true,
+            skipLibCheck: false,
+            noEmit: true,
+            types: [],
+            target: ts.ScriptTarget.ESNext,
+            module: ts.ModuleKind.CommonJS,
+            moduleResolution: ts.ModuleResolutionKind.Node10
+        })
+        const diagnostics = ts.getPreEmitDiagnostics(program)
+        expect(diagnostics.map(d => ts.flattenDiagnosticMessageText(d.messageText, "\n"))).toEqual(
+            []
+        )
+    } finally {
+        rmdirSync(directory, { recursive: true })
+    }
+}, 30_000)

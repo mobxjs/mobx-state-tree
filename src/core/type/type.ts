@@ -535,6 +535,10 @@ export abstract class SimpleType<C, S, T> extends BaseType<C, S, T, ScalarNode<C
     }
 }
 
+/**
+ * @internal
+ * @hidden
+ */
 export function canApplyDirectSnapshot(
     childType: IAnyType,
     childNode: AnyNode,
@@ -557,6 +561,10 @@ export function canApplyDirectSnapshot(
     )
 }
 
+/**
+ * @internal
+ * @hidden
+ */
 export function resolveDirectApplyType(type: IAnyType): IAnyType {
     const subTypes = type.getSubTypes()
 
