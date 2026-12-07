@@ -651,7 +651,7 @@ test("#1275 - removing an object from a map should result in the snapshot of ref
 test("map.put of a snapshot without an optional identifier does not invalidate its references (#1874)", () => {
     const User = types.model("User", { id: types.identifier })
     let nextId = 1
-    const invalidated: string[] = []
+    const invalidated: unknown[] = []
     const Todo = types.model("Todo", {
         id: types.optional(types.identifier, () => `t${nextId++}`),
         assignedUsers: types.array(types.safeReference(User, { acceptsUndefined: false })),
@@ -661,13 +661,11 @@ test("map.put of a snapshot without an optional identifier does not invalidate i
             }
         })
     })
-    const Store = types
-        .model({ todos: types.map(Todo), users: types.map(User) })
-        .actions((self) => ({
-            addTodo(snapshot: any) {
-                self.todos.put(snapshot)
-            }
-        }))
+    const Store = types.model({ todos: types.map(Todo), users: types.map(User) }).actions(self => ({
+        addTodo(snapshot: any) {
+            self.todos.put(snapshot)
+        }
+    }))
 
     const store = Store.create({ users: { u1: { id: "u1" }, u2: { id: "u2" } } })
     store.addTodo({ assignedUsers: ["u1", "u2"], primaryUser: "u2" })
@@ -681,4 +679,31 @@ test("map.put of a snapshot without an optional identifier does not invalidate i
     unprotect(store)
     destroy(store.users.get("u1")!)
     expect(getSnapshot(store.todos.get("t1")!.assignedUsers)).toEqual(["u2"])
+})
+
+test("map.put of a snapshot without an optional identifier runs lifecycle hooks once", () => {
+    const events: string[] = []
+    const Todo = types
+        .model("Todo", { id: types.optional(types.identifier, () => "t1") })
+        .actions(() => ({
+            afterCreate() {
+                events.push("afterCreate")
+            },
+            afterAttach() {
+                events.push("afterAttach")
+            },
+            beforeDestroy() {
+                events.push("beforeDestroy")
+            }
+        }))
+    const Store = types.model({ todos: types.map(Todo) }).actions(self => ({
+        addTodo(snapshot: any) {
+            self.todos.put(snapshot)
+        }
+    }))
+
+    const store = Store.create({})
+    store.addTodo({})
+
+    expect(events).toEqual(["afterCreate", "afterAttach"])
 })

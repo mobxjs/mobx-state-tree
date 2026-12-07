@@ -141,24 +141,6 @@ export class InvalidReferenceError extends Error {
     }
 }
 
-let referenceInvalidationSuspended = 0
-
-/**
- * Runs `fn` without firing reference invalidations. Used for throwaway nodes that live outside
- * of the tree their references point into.
- *
- * @internal
- * @hidden
- */
-export function withoutReferenceInvalidation<T>(fn: () => T): T {
-    referenceInvalidationSuspended++
-    try {
-        return fn()
-    } finally {
-        referenceInvalidationSuspended--
-    }
-}
-
 /**
  * @internal
  * @hidden
@@ -201,9 +183,6 @@ export abstract class BaseReferenceType<IT extends IAnyComplexType> extends Simp
         referenceId: ReferenceIdentifier,
         refTargetNode: AnyObjectNode | null
     ) {
-        if (referenceInvalidationSuspended) {
-            return
-        }
         // to actually invalidate a reference we need an alive parent,
         // since it is a scalar value (immutable-ish) and we need to change it
         // from the parent
