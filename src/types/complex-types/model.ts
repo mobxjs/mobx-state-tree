@@ -797,7 +797,7 @@ export class ModelType<
 
     applyPatchLocally(node: this["N"], subpath: string, patch: IJsonPatch): void {
         if (!(patch.op === "replace" || patch.op === "add" || (patch.op === "remove" && subpath))) {
-            throw new MstError(`object does not support operation ${patch.op}`)
+            throw new MstError(`operation '${patch.op}' is not supported`)
         }
         const childType = this.properties[subpath]
         if (childType) {
@@ -817,6 +817,12 @@ export class ModelType<
                     `Cannot apply patch, '${patch.op}' requires a value; use 'remove' to set the property '${subpath}' to undefined`
                 )
             }
+        } else if (patch.op !== "add" && subpath) {
+            // Not a model property, so not a member of the JSON snapshot either. Adding one would
+            // create state no snapshot and no patch would ever describe, so it stays rejected here.
+            throw new MstError(
+                `Cannot apply patch, '${subpath}' is not a property of this model, so there is nothing to ${patch.op}`
+            )
         }
         ;(node.storedValue as any)[subpath] = patch.op === "remove" ? undefined : patch.value
     }

@@ -116,10 +116,18 @@ test("it should emit update patches", () => {
 })
 test("it should apply an update patch", () => {
     const { Factory, ItemFactory } = createTestFactories()
-    const doc = Factory.create()
+    const doc = Factory.create({ hello: { to: "universe" } })
     unprotect(doc)
-    applyPatch(doc, { op: "replace", path: "/hello", value: { to: "universe" } })
-    expect(getSnapshot(doc)).toEqual({ hello: { to: "universe" } })
+    applyPatch(doc, { op: "replace", path: "/hello", value: { to: "mars" } })
+    expect(getSnapshot(doc)).toEqual({ hello: { to: "mars" } })
+})
+test("it should reject a replace patch for a key that is not in the map", () => {
+    const { Factory } = createTestFactories()
+    const doc = Factory.create()
+    expect(() =>
+        applyPatch(doc, { op: "replace", path: "/hello", value: { to: "universe" } })
+    ).toThrow("the key 'hello' is not in the map, so there is nothing to replace")
+    expect(getSnapshot(doc)).toEqual({})
 })
 test("it should emit remove patches", () => {
     const { Factory, ItemFactory } = createTestFactories()
@@ -133,10 +141,17 @@ test("it should emit remove patches", () => {
 })
 test("it should apply a remove patch", () => {
     const { Factory, ItemFactory } = createTestFactories()
-    const doc = Factory.create()
+    const doc = Factory.create({ hello: { to: "world" } })
     unprotect(doc)
-    doc.set("hello", ItemFactory.create())
     applyPatch(doc, { op: "remove", path: "/hello" })
+    expect(getSnapshot(doc)).toEqual({})
+})
+test("it should reject a remove patch for a key that is not in the map", () => {
+    const { Factory } = createTestFactories()
+    const doc = Factory.create()
+    expect(() => applyPatch(doc, { op: "remove", path: "/hello" })).toThrow(
+        "the key 'hello' is not in the map, so there is nothing to remove"
+    )
     expect(getSnapshot(doc)).toEqual({})
 })
 test("it should apply patches", () => {

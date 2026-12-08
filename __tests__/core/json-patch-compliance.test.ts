@@ -274,4 +274,175 @@ describe("applyPatch", () => {
 
         expect(getSnapshot(instance)).toEqual({ a: "y" })
     })
+
+    test("rejects replace and remove on a property the model does not define", () => {
+        const Model = types.model({ a: types.string })
+        const instance = Model.create({ a: "x" })
+
+        expect(() => applyPatch(instance, { op: "replace", path: "/zzz", value: 1 })).toThrow(
+            "'zzz' is not a property of this model"
+        )
+        expect(() => applyPatch(instance, { op: "remove", path: "/zzz" })).toThrow(
+            "'zzz' is not a property of this model"
+        )
+        expect(getSnapshot(instance)).toEqual({ a: "x" })
+    })
+})
+
+describe("maps", () => {
+    test("rejects replace and remove for a key the map does not have", () => {
+        const Model = types.model({ m: types.map(types.string) })
+        const instance = Model.create({ m: { known: "x" } })
+
+        expect(() =>
+            applyPatch(instance, { op: "replace", path: "/m/missing", value: "y" })
+        ).toThrow("the key 'missing' is not in the map, so there is nothing to replace")
+        expect(() => applyPatch(instance, { op: "remove", path: "/m/missing" })).toThrow(
+            "the key 'missing' is not in the map, so there is nothing to remove"
+        )
+        expect(getSnapshot(instance)).toEqual({ m: { known: "x" } })
+    })
+
+    test("rejects add and replace without a value", () => {
+        const Model = types.model({ m: types.map(types.maybe(types.string)) })
+        const instance = Model.create({ m: { known: "x" } })
+
+        expect(() =>
+            applyPatch(instance, { op: "replace", path: "/m/known" } as IJsonPatch)
+        ).toThrow("'replace' requires a value member")
+        expect(() => applyPatch(instance, { op: "add", path: "/m/other" } as IJsonPatch)).toThrow(
+            "'add' requires a value member"
+        )
+        expect(getSnapshot(instance)).toEqual({ m: { known: "x" } })
+    })
+
+    test("records an undefined value as remove, so the patch stays valid against the snapshot", () => {
+        const Model = types.model({ m: types.map(types.maybe(types.string)) })
+        const instance = Model.create({ m: { known: "x" } })
+        const before = serialize(getSnapshot(instance))
+        const recorder = recordPatches(instance)
+        unprotect(instance)
+        instance.m.set("known", undefined)
+        recorder.stop()
+
+        expect(recorder.patches).toEqual([{ op: "remove", path: "/m/known" }])
+        expect(applyJsonPatches(before, recorder.patches)).toEqual(serialize(getSnapshot(instance)))
+    })
+})
+
+describe("arrays", () => {
+    test("rejects a non-numeric, signed or out-of-range index", () => {
+        const Model = types.model({ list: types.array(types.string) })
+        const instance = Model.create({ list: ["one"] })
+
+        expect(() =>
+            applyPatch(instance, { op: "replace", path: "/list/abc", value: "x" })
+        ).toThrow("invalid array index 'abc'")
+        expect(() => applyPatch(instance, { op: "replace", path: "/list/-1", value: "x" })).toThrow(
+            "invalid array index '-1'"
+        )
+        expect(() => applyPatch(instance, { op: "replace", path: "/list/1", value: "x" })).toThrow(
+            "array index '1' is out of range"
+        )
+        expect(() => applyPatch(instance, { op: "remove", path: "/list/1" })).toThrow(
+            "array index '1' is out of range"
+        )
+        expect(getSnapshot(instance)).toEqual({ list: ["one"] })
+    })
+
+    test("only add may address the end of the array with '-'", () => {
+        const Model = types.model({ list: types.array(types.string) })
+        const instance = Model.create({ list: ["one"] })
+
+        applyPatch(instance, { op: "add", path: "/list/-", value: "two" })
+        expect(getSnapshot(instance)).toEqual({ list: ["one", "two"] })
+
+        expect(() => applyPatch(instance, { op: "replace", path: "/list/-", value: "x" })).toThrow(
+            "only 'add' may address the end of an array"
+        )
+        expect(() => applyPatch(instance, { op: "remove", path: "/list/-" })).toThrow(
+            "only 'add' may address the end of an array"
+        )
+        expect(getSnapshot(instance)).toEqual({ list: ["one", "two"] })
+    })
+
+    test("rejects add and replace without a value", () => {
+        const Model = types.model({ list: types.array(types.maybe(types.string)) })
+        const instance = Model.create({ list: ["one"] })
+
+        expect(() =>
+            applyPatch(instance, { op: "replace", path: "/list/0" } as IJsonPatch)
+        ).toThrow("'replace' requires a value member")
+        expect(() => applyPatch(instance, { op: "add", path: "/list/0" } as IJsonPatch)).toThrow(
+            "'add' requires a value member"
+        )
+        expect(getSnapshot(instance)).toEqual({ list: ["one"] })
+    })
+
+    test("records an undefined value as a replace with null, which is what the slot holds", () => {
+        const Model = types.model({ list: types.array(types.maybe(types.string)) })
+        const instance = Model.create({ list: ["one"] })
+        const before = serialize(getSnapshot(instance))
+        const recorder = recordPatches(instance)
+        unprotect(instance)
+        instance.list[0] = undefined
+        recorder.stop()
+
+        // The slot stays in the JSON snapshot as `null`, so the patch needs that value: a patch
+        // without one is rejected (4.3), and `remove` would shorten the array.
+        expect(recorder.patches).toEqual([{ op: "replace", path: "/list/0", value: null }])
+        expect(applyJsonPatches(before, recorder.patches)).toEqual(serialize(getSnapshot(instance)))
+    })
+})
+
+describe("operations MST does not implement", () => {
+    for (const op of ["test", "move", "copy"] as const) {
+        test(`rejects '${op}' on a model, a map and an array`, () => {
+            const Model = types.model({
+                a: types.string,
+                m: types.map(types.string),
+                list: types.array(types.string)
+            })
+            const instance = Model.create({ a: "x", m: { k: "v" }, list: ["one"] })
+            const patch = { op, path: "/a", from: "/a", value: "x" } as unknown as IJsonPatch
+
+            expect(() => applyPatch(instance, patch)).toThrow(`operation '${op}' is not supported`)
+            expect(() => applyPatch(instance, { ...patch, path: "/m/k" })).toThrow(
+                `operation '${op}' is not supported`
+            )
+            expect(() => applyPatch(instance, { ...patch, path: "/list/0" })).toThrow(
+                `operation '${op}' is not supported`
+            )
+            expect(getSnapshot(instance)).toEqual({ a: "x", m: { k: "v" }, list: ["one"] })
+        })
+    }
+})
+
+describe("a whole patch document", () => {
+    test("leaves the earlier operations unapplied when a later one fails", () => {
+        const Model = types.model({ a: types.string, b: types.string })
+        const instance = Model.create({ a: "1", b: "2" })
+
+        expect(() =>
+            applyPatch(instance, [
+                { op: "replace", path: "/a", value: "changed" },
+                // Rejected by the patch validation itself, in development and in production.
+                { op: "remove", path: "/missing" }
+            ])
+        ).toThrow("'missing' is not a property of this model")
+
+        expect(getSnapshot(instance)).toEqual({ a: "1", b: "2" })
+    })
+
+    test("applies every operation when the document is valid", () => {
+        const Model = types.model({ a: types.string, list: types.array(types.string) })
+        const instance = Model.create({ a: "1", list: ["one"] })
+
+        applyPatch(instance, [
+            { op: "replace", path: "/a", value: "2" },
+            { op: "add", path: "/list/1", value: "two" }
+        ])
+
+        expect(getSnapshot(instance)).toEqual({ a: "2", list: ["one", "two"] })
+    })
 })
