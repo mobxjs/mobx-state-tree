@@ -15,6 +15,8 @@ import {
     AnyNode,
     AnyObjectNode,
     assertIsType,
+    assertPatchHasValue,
+    assertSupportedOperation,
     canApplyDirectSnapshot,
     ComplexType,
     convertChildNodesToArray,
@@ -45,10 +47,32 @@ import {
     IValidationResult,
     mobxShallow,
     ObjectNode,
+    parseArrayPatchIndex,
     typeCheckFailure,
     typecheckInternal,
     TypeFlags
 } from "../../internal"
+
+/**
+ * An array snapshot keeps its slots, so an item whose snapshot is `undefined` is written as JSON
+ * `null`, and `JSON.stringify` drops a patch whose `value` is `undefined`.
+ *
+ * @hidden
+ */
+function jsonValue(value: any): any {
+    return value === undefined ? null : value
+}
+
+/**
+ * The reverse of `jsonValue`, for the child types that also accept `undefined`: a patch decoded
+ * from JSON carries `null` where the instance keeps `undefined`.
+ *
+ * @hidden
+ */
+function decodeArrayPatchValue(subType: IAnyType, value: any): any {
+    if (value === null && subType.is(undefined)) return undefined
+    return value
+}
 
 /** @hidden */
 export interface IMSTArray<IT extends IAnyType> extends IObservableArray<IT["Type"]> {
@@ -233,7 +257,7 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
                     {
                         op: "replace",
                         path: "" + change.index,
-                        value: change.newValue.snapshot,
+                        value: jsonValue(change.newValue.snapshot),
                         oldValue: change.oldValue ? change.oldValue.snapshot : undefined
                     },
                     node
@@ -244,7 +268,7 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
                     return void node.emitPatch(
                         {
                             op: "replace",
-                            value: node.snapshot,
+                            value: node.snapshot.map(jsonValue),
                             oldValue: change.removed.map(node => node.snapshot)
                         },
                         node
@@ -265,7 +289,7 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
                         {
                             op: "add",
                             path: "" + (change.index + i),
-                            value: change.added[i].snapshot,
+                            value: jsonValue(change.added[i].snapshot),
                             oldValue: undefined
                         },
                         node
@@ -275,14 +299,17 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
     }
 
     applyPatchLocally(node: this["N"], subpath: string, patch: IJsonPatch): void {
+        assertSupportedOperation(patch.op)
         const target = node.storedValue
-        const index = subpath === "-" ? target.length : Number(subpath)
+        const index = parseArrayPatchIndex(subpath, patch.op, target.length)
         switch (patch.op) {
             case "replace":
-                target[index] = patch.value
+                assertPatchHasValue(patch)
+                target[index] = decodeArrayPatchValue(this._subType, patch.value)
                 break
             case "add":
-                target.splice(index, 0, patch.value)
+                assertPatchHasValue(patch)
+                target.splice(index, 0, decodeArrayPatchValue(this._subType, patch.value))
                 break
             case "remove":
                 target.splice(index, 1)

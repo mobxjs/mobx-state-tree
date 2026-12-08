@@ -41,6 +41,68 @@ export function stripPatch(patch: IReversibleJsonPatch): IJsonPatch {
     }
 }
 
+/**
+ * Rejects the operations MST does not implement. RFC 6902 defines `test`, `move` and `copy`, so
+ * silently ignoring them would report success for a patch that was never applied.
+ *
+ * @internal
+ * @hidden
+ */
+export function assertSupportedOperation(op: string): void {
+    if (op !== "add" && op !== "replace" && op !== "remove") {
+        throw new MstError(`operation '${op}' is not supported`)
+    }
+}
+
+/**
+ * `add` and `replace` both require a member named `value` (RFC 6902 4.1, 4.2 and 4.3). A property
+ * set to `undefined` produces a member whose value is `undefined`, so checking the value alone
+ * would also reject a legitimate `value: undefined` on a member that exists.
+ *
+ * @internal
+ * @hidden
+ */
+export function assertPatchHasValue(patch: IJsonPatch): void {
+    if (!Object.prototype.hasOwnProperty.call(patch, "value")) {
+        throw new MstError(`operation '${patch.op}' requires a value member`)
+    }
+}
+
+const arrayIndexPattern = /^(0|[1-9][0-9]*)$/
+
+/**
+ * Parses the last JSON pointer token of an array patch as an index (RFC 6901 4).
+ *
+ * `-` means "one past the end" and only `add` may use it (RFC 6902 4.1). An index is a plain
+ * decimal with no sign and no leading zeros, so `Number()` alone would accept `-1`, `1.5`, `0x10`
+ * and `abc` (which becomes `NaN`).
+ *
+ * @internal
+ * @hidden
+ */
+export function parseArrayPatchIndex(token: string, op: IJsonPatch["op"], length: number): number {
+    if (token === "-") {
+        if (op !== "add") {
+            throw new MstError(
+                `invalid array index '-': only 'add' may address the end of an array`
+            )
+        }
+        return length
+    }
+    if (!arrayIndexPattern.test(token)) {
+        throw new MstError(`invalid array index '${token}': expected a non-negative integer`)
+    }
+    const index = Number(token)
+    // `add` inserts before the addressed item, so it may append; the others replace or remove an
+    // existing item (RFC 6902 4.1 to 4.3).
+    if (op === "add" ? index > length : index >= length) {
+        throw new MstError(
+            `array index '${token}' is out of range, the array has ${length} item${length === 1 ? "" : "s"}`
+        )
+    }
+    return index
+}
+
 function invertPatch(patch: IReversibleJsonPatch): IJsonPatch {
     switch (patch.op) {
         case "add":

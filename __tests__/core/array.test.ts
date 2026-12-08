@@ -93,9 +93,17 @@ test("it should emit update patches", () => {
 })
 test("it should apply an update patch", () => {
     const { Factory, ItemFactory } = createTestFactories()
-    const doc = Factory.create()
+    const doc = Factory.create([{ to: "world" }])
     applyPatch(doc, { op: "replace", path: "/0", value: { to: "universe" } })
     expect(getSnapshot(doc)).toEqual([{ to: "universe" }])
+})
+test("it should reject a replace patch for an index that is not in the array", () => {
+    const { Factory } = createTestFactories()
+    const doc = Factory.create([{ to: "world" }])
+    expect(() => applyPatch(doc, { op: "replace", path: "/1", value: { to: "universe" } })).toThrow(
+        "array index '1' is out of range"
+    )
+    expect(getSnapshot(doc)).toEqual([{ to: "world" }])
 })
 test("it should emit remove patches", () => {
     const { Factory, ItemFactory } = createTestFactories()
