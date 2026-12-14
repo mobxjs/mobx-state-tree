@@ -76,7 +76,7 @@ Note that since MST v3 `types.array` and `types.map` are wrapped in `types.optio
         // from snapshot to instance
         preProcessor(sn: BackendTodo) {
             return {
-                text: sn.text || "";
+                text: sn.text || ""
             }
         },
         // from instance to snapshot

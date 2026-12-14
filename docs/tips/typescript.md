@@ -112,7 +112,7 @@ Alternatively you can also declare multiple `.views` block, in which case the `s
 ```typescript
 const Example = types
   .model('Example', { prop: types.string })
-  .views(self => {
+  .views(self => ({
     get upperProp(): string {
       return self.prop.toUpperCase();
     },
@@ -139,7 +139,7 @@ const Example = types
         }
       }
       return views
-  }))
+  })
 ```
 
 _**NOTE: the last approach will incur runtime performance penalty as accessing such computed values (e.g. inside `render()` method of an observed component) always leads to full recompute (see [this issue](https://github.com/mobxjs/mobx-state-tree/issues/818#issue-323164363) for details). For a heavily used computed properties it's recommended to use one of above approaches.**_

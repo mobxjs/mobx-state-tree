@@ -62,7 +62,7 @@ For example:
 ```javascript
 const Store = types
     .model({
-        githubProjects: types.array(types.frozen),
+        githubProjects: types.array(types.frozen()),
         state: types.enumeration("State", ["pending", "done", "error"])
     })
     .actions((self) => ({
@@ -102,7 +102,7 @@ import { flow } from "mobx-state-tree"
 
 const Store = types
     .model({
-        githubProjects: types.array(types.frozen),
+        githubProjects: types.array(types.frozen()),
         state: types.enumeration("State", ["pending", "done", "error"])
     })
     .actions((self) => ({
@@ -122,7 +122,7 @@ const Store = types
         })
     }))
 
-const store = Store.create({})
+const store = Store.create({ state: "pending" })
 // async actions will always return a promise resolving to the returned value
 store.fetchProjects().then(() => {
     console.log("done")

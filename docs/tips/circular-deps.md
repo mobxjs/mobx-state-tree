@@ -39,5 +39,5 @@ const Node = types.model({
 In this case, while "me" will become any, any other properties (such as x) will be strongly typed, so you can typecast the self referencing properties (me in this case) once more to get typings. For example:
 
 ```ts
-node.((me) as Instance<typeof Node>).x // x here will be number
+(node.me as Instance<typeof Node>).x // x here will be number
 ```

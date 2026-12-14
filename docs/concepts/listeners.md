@@ -35,7 +35,7 @@ onPatch(storeInstance, patch => {
 storeInstance.todos[0].setTitle("Add milk")
 // prints:
 {
-    path: "/todos/0",
+    path: "/todos/0/title",
     op: "replace",
     value: "Add milk"
 }
