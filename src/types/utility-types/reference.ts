@@ -472,7 +472,7 @@ export class CustomReferenceType<IT extends IAnyComplexType> extends BaseReferen
         subpath: string
     ): this["N"] {
         const newIdentifier = isStateTreeNode(newValue)
-            ? this.options.set(newValue as any, current ? current.storedValue : null)
+            ? this.options.set(newValue as any, parent.storedValue)
             : newValue
         if (
             !current.isDetaching &&

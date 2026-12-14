@@ -254,3 +254,70 @@ test("custom reference / safe custom reference to another store works", () => {
     expect(() => otherStore.todoRef).toThrow("Invalid ref")
     expect(otherStore.safeRef).toBeUndefined()
 })
+
+test("custom reference set receives the parent node when reconciling", () => {
+    const User = types.model({
+        id: types.identifier,
+        name: types.string
+    })
+
+    let lastSetCall: { value: Instance<typeof User>; parent: unknown } | undefined
+
+    const RelativeUserRef = types.reference(User, {
+        get(identifier, parent): any {
+            const root = getRoot<{ prefix: string; users: Instance<typeof User>[] }>(parent!)
+            return root.users.find(u => `${root.prefix}:${u.id}` === identifier) || null
+        },
+        set(value, parent): string {
+            lastSetCall = { value, parent }
+            const root = getRoot<{ prefix: string }>(parent!)
+            return `${root.prefix}:${value.id}`
+        }
+    })
+
+    const Holder = types
+        .model({
+            selection: RelativeUserRef
+        })
+        .actions(self => ({
+            setSelection(user: Instance<typeof User> | string) {
+                self.selection = user as any
+            }
+        }))
+
+    const Store = types.model({
+        prefix: types.string,
+        users: types.array(User),
+        holder: Holder
+    })
+
+    const store = Store.create({
+        prefix: "u",
+        users: [
+            { id: "1", name: "Michel" },
+            { id: "2", name: "Mattia" }
+        ],
+        holder: { selection: "u:1" }
+    })
+
+    store.holder.setSelection(store.users[1])
+    expect(lastSetCall!.value).toBe(store.users[1])
+    expect(lastSetCall!.parent).toBe(store.holder)
+    expect(store.holder.selection).toBe(store.users[1])
+    expect(getSnapshot(store.holder).selection).toBe("u:2")
+
+    // Reassigning the same target must reconcile in place without emitting a patch
+    lastSetCall = undefined
+    const recorder = recordPatches(store)
+    store.holder.setSelection(store.users[1])
+    expect(lastSetCall!.value).toBe(store.users[1])
+    expect(lastSetCall!.parent).toBe(store.holder)
+    expect(recorder.patches).toEqual([])
+    recorder.stop()
+
+    // Raw identifier assignment must bypass set()
+    lastSetCall = undefined
+    store.holder.setSelection("u:1")
+    expect(lastSetCall).toBeUndefined()
+    expect(store.holder.selection).toBe(store.users[0])
+})
