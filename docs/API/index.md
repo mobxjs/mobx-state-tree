@@ -1,10 +1,10 @@
 ---
 id: "index"
-title: "mobx-state-tree - v9.0.4"
+title: "mobx-state-tree - v9.0.5"
 sidebar_label: "Globals"
 ---
 
-[mobx-state-tree - v9.0.4](index.md)
+[mobx-state-tree - v9.0.5](index.md)
 
 ## Index
 
@@ -84,7 +84,6 @@ sidebar_label: "Globals"
 * [applyPatch](index.md#applypatch)
 * [applySnapshot](index.md#applysnapshot)
 * [array](index.md#array)
-* [canApplyDirectSnapshot](index.md#canapplydirectsnapshot)
 * [cast](index.md#cast)
 * [castFlowReturn](index.md#castflowreturn)
 * [castToReferenceSnapshot](index.md#casttoreferencesnapshot)
@@ -159,7 +158,6 @@ sidebar_label: "Globals"
 * [recordPatches](index.md#recordpatches)
 * [reference](index.md#reference)
 * [refinement](index.md#refinement)
-* [resolveDirectApplyType](index.md#resolvedirectapplytype)
 * [resolveIdentifier](index.md#resolveidentifier)
 * [resolvePath](index.md#resolvepath)
 * [safeReference](index.md#safereference)
@@ -311,7 +309,7 @@ ___
 
 Ƭ **Instance**: *T extends object ? T["Type"] : T*
 
-*Defined in [src/core/type/type.ts:236](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L236)*
+*Defined in [src/core/type/type.ts:236](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L236)*
 
 The instance representation of a given type.
 
@@ -334,7 +332,7 @@ ___
 
 Ƭ **OnReferenceInvalidated**: *function*
 
-*Defined in [src/types/utility-types/reference.ts:47](https://github.com/mobxjs/mobx-state-tree/blob/c3106073/src/types/utility-types/reference.ts#L47)*
+*Defined in [src/types/utility-types/reference.ts:47](https://github.com/mobxjs/mobx-state-tree/blob/c5821495/src/types/utility-types/reference.ts#L47)*
 
 #### Type declaration:
 
@@ -352,7 +350,7 @@ ___
 
 Ƭ **OnReferenceInvalidatedEvent**: *object*
 
-*Defined in [src/types/utility-types/reference.ts:38](https://github.com/mobxjs/mobx-state-tree/blob/c3106073/src/types/utility-types/reference.ts#L38)*
+*Defined in [src/types/utility-types/reference.ts:38](https://github.com/mobxjs/mobx-state-tree/blob/c5821495/src/types/utility-types/reference.ts#L38)*
 
 #### Type declaration:
 
@@ -372,7 +370,7 @@ ___
 
 Ƭ **ReferenceOptions**: *[ReferenceOptionsGetSet](interfaces/referenceoptionsgetset.md)‹IT› | [ReferenceOptionsOnInvalidated](interfaces/referenceoptionsoninvalidated.md)‹IT› | [ReferenceOptionsGetSet](interfaces/referenceoptionsgetset.md)‹IT› & [ReferenceOptionsOnInvalidated](interfaces/referenceoptionsoninvalidated.md)‹IT›*
 
-*Defined in [src/types/utility-types/reference.ts:501](https://github.com/mobxjs/mobx-state-tree/blob/c3106073/src/types/utility-types/reference.ts#L501)*
+*Defined in [src/types/utility-types/reference.ts:501](https://github.com/mobxjs/mobx-state-tree/blob/c5821495/src/types/utility-types/reference.ts#L501)*
 
 ___
 
@@ -380,7 +378,7 @@ ___
 
 Ƭ **SnapshotIn**: *T extends object ? T["CreationType"] : T extends IStateTreeNode<infer IT> ? IT["CreationType"] : T*
 
-*Defined in [src/core/type/type.ts:241](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L241)*
+*Defined in [src/core/type/type.ts:241](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L241)*
 
 The input (creation) snapshot representation of a given type.
 
@@ -390,7 +388,7 @@ ___
 
 Ƭ **SnapshotOrInstance**: *[SnapshotIn](index.md#snapshotin)‹T› | [Instance](index.md#instance)‹T›*
 
-*Defined in [src/core/type/type.ts:282](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L282)*
+*Defined in [src/core/type/type.ts:282](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L282)*
 
 A type which is equivalent to the union of SnapshotIn and Instance types of a given typeof TYPE or typeof VARIABLE.
 For primitives it defaults to the primitive itself.
@@ -423,7 +421,7 @@ ___
 
 Ƭ **SnapshotOut**: *T extends object ? T["SnapshotType"] : T extends IStateTreeNode<infer IT> ? IT["SnapshotType"] : T*
 
-*Defined in [src/core/type/type.ts:250](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L250)*
+*Defined in [src/core/type/type.ts:250](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L250)*
 
 The output snapshot representation of a given type.
 
@@ -866,24 +864,6 @@ Name | Type |
 `subtype` | IT |
 
 **Returns:** *IArrayType‹IT›*
-
-___
-
-###  canApplyDirectSnapshot
-
-▸ **canApplyDirectSnapshot**(`childType`: [IAnyType](interfaces/ianytype.md), `childNode`: AnyNode, `newValue`: any): *childNode is ObjectNode<any, any, any>*
-
-*Defined in [src/core/type/type.ts:538](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L538)*
-
-**Parameters:**
-
-Name | Type |
------- | ------ |
-`childType` | [IAnyType](interfaces/ianytype.md) |
-`childNode` | AnyNode |
-`newValue` | any |
-
-**Returns:** *childNode is ObjectNode<any, any, any>*
 
 ___
 
@@ -3390,7 +3370,7 @@ ___
 
 ▸ **isReferenceType**(`type`: unknown): *type is IReferenceType<IAnyComplexType>*
 
-*Defined in [src/types/utility-types/reference.ts:561](https://github.com/mobxjs/mobx-state-tree/blob/c3106073/src/types/utility-types/reference.ts#L561)*
+*Defined in [src/types/utility-types/reference.ts:561](https://github.com/mobxjs/mobx-state-tree/blob/c5821495/src/types/utility-types/reference.ts#L561)*
 
 Returns if a given value represents a reference type.
 
@@ -3470,7 +3450,7 @@ ___
 
 ▸ **isType**(`value`: any): *value is IAnyType*
 
-*Defined in [src/core/type/type.ts:594](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L594)*
+*Defined in [src/core/type/type.ts:602](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L602)*
 
 Returns if a given value represents a type.
 
@@ -4146,7 +4126,7 @@ ___
 
 ▸ **reference**<**IT**>(`subType`: IT, `options?`: [ReferenceOptions](index.md#referenceoptions)‹IT›): *IReferenceType‹IT›*
 
-*Defined in [src/types/utility-types/reference.ts:514](https://github.com/mobxjs/mobx-state-tree/blob/c3106073/src/types/utility-types/reference.ts#L514)*
+*Defined in [src/types/utility-types/reference.ts:514](https://github.com/mobxjs/mobx-state-tree/blob/c5821495/src/types/utility-types/reference.ts#L514)*
 
 `types.reference` - Creates a reference to another type, which should have defined an identifier.
 See also the [reference and identifiers](https://github.com/mobxjs/mobx-state-tree#references-and-identifiers) section.
@@ -4228,22 +4208,6 @@ Name | Type |
 
 ___
 
-###  resolveDirectApplyType
-
-▸ **resolveDirectApplyType**(`type`: [IAnyType](interfaces/ianytype.md)): *[IAnyType](interfaces/ianytype.md)*
-
-*Defined in [src/core/type/type.ts:560](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L560)*
-
-**Parameters:**
-
-Name | Type |
------- | ------ |
-`type` | [IAnyType](interfaces/ianytype.md) |
-
-**Returns:** *[IAnyType](interfaces/ianytype.md)*
-
-___
-
 ###  resolveIdentifier
 
 ▸ **resolveIdentifier**<**IT**>(`type`: IT, `target`: IAnyStateTreeNode, `identifier`: [ReferenceIdentifier](index.md#referenceidentifier)): *IT["Type"] | undefined*
@@ -4293,7 +4257,7 @@ ___
 
 ▸ **safeReference**<**IT**>(`subType`: IT, `options`: __type | [ReferenceOptionsGetSet](interfaces/referenceoptionsgetset.md)‹IT› & object): *IReferenceType‹IT›*
 
-*Defined in [src/types/utility-types/reference.ts:565](https://github.com/mobxjs/mobx-state-tree/blob/c3106073/src/types/utility-types/reference.ts#L565)*
+*Defined in [src/types/utility-types/reference.ts:565](https://github.com/mobxjs/mobx-state-tree/blob/c5821495/src/types/utility-types/reference.ts#L565)*
 
 `types.safeReference` - A safe reference is like a standard reference, except that it accepts the undefined value by default
 and automatically sets itself to undefined (when the parent is a model) / removes itself from arrays and maps
@@ -4323,7 +4287,7 @@ Name | Type |
 
 ▸ **safeReference**<**IT**>(`subType`: IT, `options?`: __type | [ReferenceOptionsGetSet](interfaces/referenceoptionsgetset.md)‹IT› & object): *IMaybe‹IReferenceType‹IT››*
 
-*Defined in [src/types/utility-types/reference.ts:572](https://github.com/mobxjs/mobx-state-tree/blob/c3106073/src/types/utility-types/reference.ts#L572)*
+*Defined in [src/types/utility-types/reference.ts:572](https://github.com/mobxjs/mobx-state-tree/blob/c5821495/src/types/utility-types/reference.ts#L572)*
 
 `types.safeReference` - A safe reference is like a standard reference, except that it accepts the undefined value by default
 and automatically sets itself to undefined (when the parent is a model) / removes itself from arrays and maps
