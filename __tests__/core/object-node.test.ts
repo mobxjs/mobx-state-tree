@@ -128,7 +128,7 @@ describe("ObjectNode", () => {
                                 op: "remove",
                                 path: ""
                             })
-                        }).toThrow("[mobx-state-tree] object does not support operation remove")
+                        }).toThrow("[mobx-state-tree] operation 'remove' is not supported")
                     })
                     it("allows add", () => {
                         const node = new ObjectNode(

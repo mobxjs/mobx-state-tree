@@ -11,6 +11,8 @@ import {
     IObservableMapInitialValues
 } from "mobx"
 import {
+    assertPatchHasValue,
+    assertSupportedOperation,
     canApplyDirectSnapshot,
     ComplexType,
     createObjectNode,
@@ -375,6 +377,19 @@ export class MapType<IT extends IAnyType> extends ComplexType<
         const node = getStateTreeNode(change.object as IAnyStateTreeNode)
         switch (change.type) {
             case "update":
+                // A value whose snapshot is `undefined` is dropped from the JSON snapshot, so a
+                // `replace` would target a member that only exists in the instance. Emit `remove`
+                // instead, which is what that key becomes in the serialized document.
+                if (change.newValue.snapshot === undefined) {
+                    return void node.emitPatch(
+                        {
+                            op: "remove",
+                            path: escapeJsonPath(change.name),
+                            oldValue: change.oldValue ? change.oldValue.snapshot : undefined
+                        },
+                        node
+                    )
+                }
                 return void node.emitPatch(
                     {
                         op: "replace",
@@ -385,6 +400,8 @@ export class MapType<IT extends IAnyType> extends ComplexType<
                     node
                 )
             case "add":
+                // Same reason as `update`: an `undefined` value has no member to add.
+                if (change.newValue.snapshot === undefined) return
                 return void node.emitPatch(
                     {
                         op: "add",
@@ -411,10 +428,21 @@ export class MapType<IT extends IAnyType> extends ComplexType<
     }
 
     applyPatchLocally(node: this["N"], subpath: string, patch: IJsonPatch): void {
+        assertSupportedOperation(patch.op)
         const target = node.storedValue
+        // `replace` and `remove` need a target that exists (RFC 6902 4.2 and 4.3). A key whose
+        // value is `undefined` is missing from the serialized snapshot but still present in the
+        // map, and `remove` is how it goes away, so both sides count.
+        const inSnapshot = Object.prototype.hasOwnProperty.call(node.getSnapshot(), subpath)
+        if (patch.op !== "add" && !inSnapshot && !target.has(subpath)) {
+            throw new MstError(
+                `Cannot apply patch, the key '${subpath}' is not in the map, so there is nothing to ${patch.op}`
+            )
+        }
         switch (patch.op) {
             case "add":
             case "replace":
+                assertPatchHasValue(patch)
                 target.set(subpath, patch.value)
                 break
             case "remove":
