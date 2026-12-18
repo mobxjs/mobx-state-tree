@@ -67,6 +67,7 @@ const Todo = types.snapshotProcessor(TodoModel, {
         // auto convert strings to booleans as part of preprocessing
         done: snapshot.done === "true" ? true : snapshot.done === "false" ? false : snapshot.done
     }
+  }
 });
 
 const todo = Todo.create({ done: "true" }) // snapshot will be transformed on the way in
@@ -86,6 +87,7 @@ const Todo = types.snapshotProcessor(TodoModel, {
         ...snapshot,
         createdAt: node.createdAt.getTime()
     }
+  }
 });
 
 const todo = Todo.create({done: true, createdAt: new Date()});
@@ -118,8 +120,9 @@ const Todo = types.snapshotProcessor(TodoModel, {
   postProcessor(snapshot, node) {
     return {
         ...snapshot,
-        createdAt: new Date().toISOString();
+        createdAt: new Date().toISOString()
     }
+  }
 });
 
 const todo = Todo.create({ done: false })

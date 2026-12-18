@@ -41,7 +41,7 @@ const Box = Square
                 return self.surface() * self.width
             }
         }
-    }))
+    })
 
 // no inheritance, but, union types and code reuse
 const Shape = types.union(Box, Square)

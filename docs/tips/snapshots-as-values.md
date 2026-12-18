@@ -35,9 +35,10 @@ Using both at the same time we can express property assignation of complex prope
 const Task = types.model({
     done: false
 })
+const Tasks = types.array(Task)
 const Store = types
     .model({
-        tasks: types.array(Task)
+        tasks: Tasks
     })
     .actions(self => ({
         addTask(task: SnapshotOrInstance<typeof Task>) {
@@ -56,7 +57,7 @@ s.addTask(Task.create({}))
 
 s.replaceTasks([{ done: true }])
 // or
-s.replaceTasks(types.array(Task).create([{ done: true }]))
+s.replaceTasks(Tasks.create([{ done: true }]))
 ```
 
 Additionally, the `castToSnapshot` function can be also used in the inverse case, this is when you want to use an instance inside an snapshot.
@@ -78,7 +79,11 @@ In this case MST will internally convert the instance to a reference snapshot be
 thinking that this instance is actually a snapshot of a reference.
 
 ```typescript
-const task = Task.create({ id: types.identifier, done: true })
+const Task = types.model({
+    id: types.identifier,
+    done: false
+})
+const task = Task.create({ id: "1", done: true })
 const Store = types.model({
     tasks: types.array(types.reference(Task))
 })
