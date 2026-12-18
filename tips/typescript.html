@@ -142,7 +142,7 @@ What about compile time? You can use TypeScript interfaces to perform those chec
 <p>Alternatively you can also declare multiple <code>.views</code> block, in which case the <code>self</code> parameter gets extended after each block.</p>
 <pre><code class="hljs css language-typescript"><span class="hljs-keyword">const</span> Example = types
   .model(<span class="hljs-string">'Example'</span>, { prop: types.string })
-  .views(<span class="hljs-function"><span class="hljs-params">self</span> =&gt;</span> {
+  .views(<span class="hljs-function"><span class="hljs-params">self</span> =&gt;</span> ({
     <span class="hljs-keyword">get</span> upperProp(): <span class="hljs-built_in">string</span> {
       <span class="hljs-keyword">return</span> self.prop.toUpperCase();
     },
@@ -166,7 +166,7 @@ What about compile time? You can use TypeScript interfaces to perform those chec
         }
       }
       <span class="hljs-keyword">return</span> views
-  }))
+  })
 </code></pre>
 <p><em><strong>NOTE: the last approach will incur runtime performance penalty as accessing such computed values (e.g. inside <code>render()</code> method of an observed component) always leads to full recompute (see <a href="https://github.com/mobxjs/mobx-state-tree/issues/818#issue-323164363">this issue</a> for details). For a heavily used computed properties it's recommended to use one of above approaches.</strong></em></p>
 <p>Similarly, when writing actions or views one can use helper functions:</p>

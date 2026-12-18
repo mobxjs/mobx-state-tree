@@ -120,6 +120,7 @@
         <span class="hljs-comment">// auto convert strings to booleans as part of preprocessing</span>
         <span class="hljs-attr">done</span>: snapshot.done === <span class="hljs-string">"true"</span> ? <span class="hljs-literal">true</span> : snapshot.done === <span class="hljs-string">"false"</span> ? <span class="hljs-literal">false</span> : snapshot.done
     }
+  }
 });
 
 <span class="hljs-keyword">const</span> todo = Todo.create({ <span class="hljs-attr">done</span>: <span class="hljs-string">"true"</span> }) <span class="hljs-comment">// snapshot will be transformed on the way in</span>
@@ -136,6 +137,7 @@
         ...snapshot,
         <span class="hljs-attr">createdAt</span>: node.createdAt.getTime()
     }
+  }
 });
 
 <span class="hljs-keyword">const</span> todo = Todo.create({<span class="hljs-attr">done</span>: <span class="hljs-literal">true</span>, <span class="hljs-attr">createdAt</span>: <span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>()});
@@ -165,8 +167,9 @@
   postProcessor(snapshot, node) {
     <span class="hljs-keyword">return</span> {
         ...snapshot,
-        <span class="hljs-attr">createdAt</span>: <span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>().toISOString();
+        <span class="hljs-attr">createdAt</span>: <span class="hljs-keyword">new</span> <span class="hljs-built_in">Date</span>().toISOString()
     }
+  }
 });
 
 <span class="hljs-keyword">const</span> todo = Todo.create({ <span class="hljs-attr">done</span>: <span class="hljs-literal">false</span> })

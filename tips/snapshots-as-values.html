@@ -87,9 +87,10 @@ s.selection = cast({})
 <pre><code class="hljs css language-typescript"><span class="hljs-keyword">const</span> Task = types.model({
     done: <span class="hljs-literal">false</span>
 })
+<span class="hljs-keyword">const</span> Tasks = types.array(Task)
 <span class="hljs-keyword">const</span> Store = types
     .model({
-        tasks: types.array(Task)
+        tasks: Tasks
     })
     .actions(<span class="hljs-function"><span class="hljs-params">self</span> =&gt;</span> ({
         addTask(task: SnapshotOrInstance&lt;<span class="hljs-keyword">typeof</span> Task&gt;) {
@@ -108,7 +109,7 @@ s.addTask(Task.create({}))
 
 s.replaceTasks([{ done: <span class="hljs-literal">true</span> }])
 <span class="hljs-comment">// or</span>
-s.replaceTasks(types.array(Task).create([{ done: <span class="hljs-literal">true</span> }]))
+s.replaceTasks(Tasks.create([{ done: <span class="hljs-literal">true</span> }]))
 </code></pre>
 <p>Additionally, the <code>castToSnapshot</code> function can be also used in the inverse case, this is when you want to use an instance inside an snapshot.
 In this case MST will internally convert the instance to a snapshot before using it, but we need once more to fool TypeScript into
@@ -124,7 +125,11 @@ thinking that this instance is actually a snapshot.</p>
 <p>Finally, the <code>castToReferenceSnapshot</code> can be used when we want to use an instance to actually use a reference snapshot (a string or number).
 In this case MST will internally convert the instance to a reference snapshot before using it, but we need once more to fool TypeScript into
 thinking that this instance is actually a snapshot of a reference.</p>
-<pre><code class="hljs css language-typescript"><span class="hljs-keyword">const</span> task = Task.create({ id: types.identifier, done: <span class="hljs-literal">true</span> })
+<pre><code class="hljs css language-typescript"><span class="hljs-keyword">const</span> Task = types.model({
+    id: types.identifier,
+    done: <span class="hljs-literal">false</span>
+})
+<span class="hljs-keyword">const</span> task = Task.create({ id: <span class="hljs-string">"1"</span>, done: <span class="hljs-literal">true</span> })
 <span class="hljs-keyword">const</span> Store = types.model({
     tasks: types.array(types.reference(Task))
 })
