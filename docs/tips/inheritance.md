@@ -81,3 +81,38 @@ export const LoggingSquare = types
     // ..and give it a nice name
     .named("LoggingSquare")
 ```
+
+### Overriding properties
+
+When a later type redeclares a property, its declaration replaces the earlier one at runtime. In TypeScript, however, the property types of both models are intersected, so a property that is required in the base type stays required in the creation snapshot, even if the later type gives it a default value:
+
+```typescript
+const Base = types.model({
+    name: types.string,
+    kind: types.enumeration(["A", "B"])
+})
+
+const TypeA = types.compose(
+    Base,
+    types.model("TypeA", {
+        kind: types.optional(types.literal("A"), "A")
+    })
+)
+
+// works at runtime, but TypeScript reports that `kind` is missing
+TypeA.create({ name: "a" })
+```
+
+The same applies to `.props`. To keep such a property optional, leave it out of the base type and declare it only in the types that set it, or create the base type with a function:
+
+```typescript
+const Base = <T extends string>(kind: T) =>
+    types.model({
+        name: types.string,
+        kind: types.optional(types.literal(kind), kind)
+    })
+
+const TypeA = Base("A").named("TypeA")
+
+TypeA.create({ name: "a" }) // kind is "A"
+```
