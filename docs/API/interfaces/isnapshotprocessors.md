@@ -4,7 +4,7 @@ title: "ISnapshotProcessors"
 sidebar_label: "ISnapshotProcessors"
 ---
 
-[mobx-state-tree - v9.0.4](../index.md) › [ISnapshotProcessors](isnapshotprocessors.md)
+[mobx-state-tree - v9.0.5](../index.md) › [ISnapshotProcessors](isnapshotprocessors.md)
 
 Snapshot processors.
 

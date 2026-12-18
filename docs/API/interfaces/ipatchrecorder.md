@@ -4,7 +4,7 @@ title: "IPatchRecorder"
 sidebar_label: "IPatchRecorder"
 ---
 
-[mobx-state-tree - v9.0.4](../index.md) › [IPatchRecorder](ipatchrecorder.md)
+[mobx-state-tree - v9.0.5](../index.md) › [IPatchRecorder](ipatchrecorder.md)
 
 ## Hierarchy
 

@@ -4,7 +4,7 @@ title: "IAnyComplexType"
 sidebar_label: "IAnyComplexType"
 ---
 
-[mobx-state-tree - v9.0.4](../index.md) › [IAnyComplexType](ianycomplextype.md)
+[mobx-state-tree - v9.0.5](../index.md) › [IAnyComplexType](ianycomplextype.md)
 
 Any kind of complex type.
 
@@ -36,7 +36,7 @@ Any kind of complex type.
 
 *Inherited from [IType](itype.md).[identifierAttribute](itype.md#optional-identifierattribute)*
 
-*Defined in [src/core/type/type.ts:90](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L90)*
+*Defined in [src/core/type/type.ts:90](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L90)*
 
 Name of the identifier attribute or null if none.
 
@@ -48,7 +48,7 @@ ___
 
 *Inherited from [IType](itype.md).[name](itype.md#name)*
 
-*Defined in [src/core/type/type.ts:85](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L85)*
+*Defined in [src/core/type/type.ts:85](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L85)*
 
 Friendly type name.
 
@@ -60,7 +60,7 @@ Friendly type name.
 
 *Inherited from [IType](itype.md).[create](itype.md#create)*
 
-*Defined in [src/core/type/type.ts:99](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L99)*
+*Defined in [src/core/type/type.ts:99](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L99)*
 
 Creates an instance for the type given a snapshot or an existing instance.
 
@@ -87,7 +87,7 @@ ___
 
 *Inherited from [IType](itype.md).[describe](itype.md#describe)*
 
-*Defined in [src/core/type/type.ts:124](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L124)*
+*Defined in [src/core/type/type.ts:124](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L124)*
 
 Gets the textual representation of the type as a string.
 
@@ -101,7 +101,7 @@ ___
 
 *Inherited from [IType](itype.md).[is](itype.md#is)*
 
-*Defined in [src/core/type/type.ts:110](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L110)*
+*Defined in [src/core/type/type.ts:110](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L110)*
 
 Checks if a given snapshot / instance is of the given type.
 
@@ -123,7 +123,7 @@ ___
 
 *Inherited from [IType](itype.md).[validate](itype.md#validate)*
 
-*Defined in [src/core/type/type.ts:119](https://github.com/mobxjs/mobx-state-tree/blob/dc3f343f/src/core/type/type.ts#L119)*
+*Defined in [src/core/type/type.ts:119](https://github.com/mobxjs/mobx-state-tree/blob/e93bc57d/src/core/type/type.ts#L119)*
 
 Run's the type's typechecker on the given value with the given validation context.
 

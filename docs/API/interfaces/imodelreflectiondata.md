@@ -4,7 +4,7 @@ title: "IModelReflectionData"
 sidebar_label: "IModelReflectionData"
 ---
 
-[mobx-state-tree - v9.0.4](../index.md) › [IModelReflectionData](imodelreflectiondata.md)
+[mobx-state-tree - v9.0.5](../index.md) › [IModelReflectionData](imodelreflectiondata.md)
 
 ## Hierarchy
 
