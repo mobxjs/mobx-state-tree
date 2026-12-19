@@ -49,6 +49,8 @@ export interface FunctionWithFlag extends Function {
 export type IMiddleware = {
     handler: IMiddlewareHandler
     includeHooks: boolean
+    // set once the middleware has been disposed, so chains that are already running skip it
+    disposed?: boolean
 }
 
 export type IMiddlewareHandler = (
@@ -253,6 +255,8 @@ class CollectedMiddlewares {
             this.inArrayIndex = 0
             return this.getNextMiddleware()
         }
+        // disposed after this chain started, don't run it
+        if (item.disposed) return this.getNextMiddleware()
         return item
     }
 }
