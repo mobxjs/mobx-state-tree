@@ -12,7 +12,7 @@ import {
     ISerializedActionCall,
     Instance
 } from "../../src"
-import { expect, test } from "bun:test"
+import { describe, expect, test } from "bun:test"
 
 /// Simple action replay and invocation
 const Task = types
@@ -356,6 +356,90 @@ test("middleware events are correct", () => {
         parentActionEvent: event1
     } as IMiddlewareEvent
     expect(events).toEqual([event1, event2])
+})
+
+describe("disposing a middleware while an action is running", () => {
+    const Counter = types.model({ n: 0 }).actions(self => ({
+        inc() {
+            self.n++
+        }
+    }))
+
+    test("a middleware that disposes itself does not make the next one skip the call", () => {
+        const store = Counter.create()
+        const calls: string[] = []
+        const disposeA = addMiddleware(store, (call, next) => {
+            calls.push("a")
+            disposeA()
+            return next(call)
+        })
+        addMiddleware(store, (call, next) => {
+            calls.push("b")
+            return next(call)
+        })
+        store.inc()
+        expect(calls).toEqual(["a", "b"])
+        expect(store.n).toBe(1)
+        store.inc()
+        expect(calls).toEqual(["a", "b", "b"])
+    })
+
+    test("disposing an earlier middleware does not make later ones skip the call", () => {
+        const store = Counter.create()
+        const calls: string[] = []
+        const disposeA = addMiddleware(store, (call, next) => {
+            calls.push("a")
+            return next(call)
+        })
+        addMiddleware(store, (call, next) => {
+            calls.push("b")
+            disposeA()
+            return next(call)
+        })
+        addMiddleware(store, (call, next) => {
+            calls.push("c")
+            return next(call)
+        })
+        store.inc()
+        expect(calls).toEqual(["a", "b", "c"])
+        store.inc()
+        expect(calls).toEqual(["a", "b", "c", "b", "c"])
+    })
+
+    test("a middleware disposed by an earlier one does not run for the current call", () => {
+        const store = Counter.create()
+        const calls: string[] = []
+        let disposeB = () => {}
+        addMiddleware(store, (call, next) => {
+            calls.push("a")
+            disposeB()
+            return next(call)
+        })
+        disposeB = addMiddleware(store, (call, next) => {
+            calls.push("b")
+            return next(call)
+        })
+        addMiddleware(store, (call, next) => {
+            calls.push("c")
+            return next(call)
+        })
+        store.inc()
+        expect(calls).toEqual(["a", "c"])
+    })
+
+    test("a one-shot onAction listener does not make the next listener miss the action", () => {
+        const store = Counter.create()
+        const calls: string[] = []
+        const dispose = onAction(store, () => {
+            calls.push("once")
+            dispose()
+        })
+        onAction(store, call => {
+            calls.push(call.name)
+        })
+        store.inc()
+        expect(calls).toEqual(["once", "inc"])
+    })
 })
 
 test("actions are mockable", () => {

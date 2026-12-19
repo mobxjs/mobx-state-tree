@@ -698,7 +698,10 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
         if (this.middlewares) {
             const index = this.middlewares.indexOf(middleware)
             if (index >= 0) {
-                this.middlewares.splice(index, 1)
+                middleware.disposed = true
+                // don't splice in place: middleware chains that are running right now hold on to
+                // this array and walk it by index, so removing an entry would make them skip the next one
+                this.middlewares = this.middlewares.filter(m => m !== middleware)
             }
         }
     }
