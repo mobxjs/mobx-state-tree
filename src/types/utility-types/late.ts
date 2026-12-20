@@ -83,6 +83,11 @@ class Late<IT extends IAnyType> extends BaseType<
         return t ? t.name : "<uknown late type>"
     }
 
+    validate(value: this["C"] | this["T"], context: IValidationContext): IValidationResult {
+        const t = this.getSubType(false)
+        return t ? t.validate(value, context) : super.validate(value, context)
+    }
+
     isValidSnapshot(value: this["C"], context: IValidationContext): IValidationResult {
         const t = this.getSubType(false)
         if (!t) {

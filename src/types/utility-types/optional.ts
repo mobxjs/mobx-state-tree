@@ -103,6 +103,10 @@ export class OptionalValue<
         return defaultInstanceOrSnapshot
     }
 
+    validate(value: this["C"] | this["T"], context: IValidationContext): IValidationResult {
+        return this.isValidSnapshot(value as this["C"], context)
+    }
+
     isValidSnapshot(value: this["C"], context: IValidationContext): IValidationResult {
         // defaulted values can be skipped
         if (this.optionalValues.indexOf(value) >= 0) {

@@ -53,6 +53,10 @@ class Refinement<IT extends IAnyType> extends BaseType<
         return this._subtype.isAssignableFrom(type)
     }
 
+    validate(value: this["C"] | this["T"], context: IValidationContext): IValidationResult {
+        return this.isValidSnapshot(value as this["C"], context)
+    }
+
     isValidSnapshot(value: this["C"], context: IValidationContext): IValidationResult {
         const subtypeErrors = this._subtype.validate(value, context)
         if (subtypeErrors.length > 0) return subtypeErrors

@@ -1,4 +1,4 @@
-import { applySnapshot, getSnapshot, types } from "../../src"
+import { applySnapshot, getSnapshot, typecheck, types, unprotect } from "../../src"
 import { expect, test } from "bun:test"
 
 test("it should allow if type and predicate is correct", () => {
@@ -11,6 +11,16 @@ test("it should allow if type and predicate is correct", () => {
     })
     const doc = Factory.create({ number: 42 })
     expect(getSnapshot(doc)).toEqual({ number: 42 })
+})
+test("it should check the predicate against instances", () => {
+    const Item = types.model("Item", { value: types.number })
+    const PositiveItem = types.refinement(Item, item => item.value >= 0)
+
+    expect(PositiveItem.is(Item.create({ value: 1 }))).toBe(true)
+    expect(PositiveItem.is(Item.create({ value: -1 }))).toBe(false)
+    expect(types.maybe(PositiveItem).is(Item.create({ value: -1 }))).toBe(false)
+    expect(types.optional(PositiveItem, { value: 0 }).is(Item.create({ value: -1 }))).toBe(false)
+    expect(types.late(() => PositiveItem).is(Item.create({ value: -1 }))).toBe(false)
 })
 if (process.env.NODE_ENV !== "production") {
     test("it should throw if a correct type with failing predicate is given", () => {
@@ -137,5 +147,29 @@ if (process.env.NODE_ENV !== "production") {
         expect(() => {
             applySnapshot(store, { items: { "1": { id: "1", value: -1 } } })
         }).toThrow()
+    })
+
+    test("it should reject refinement-violating instances", () => {
+        const Item = types.model("Item", { value: types.number })
+        const PositiveItem = types.refinement(Item, item => item.value >= 0)
+        const Store = types.model("Store", {
+            item: types.maybe(PositiveItem),
+            items: types.array(PositiveItem)
+        })
+
+        const store = Store.create({ item: Item.create({ value: 1 }) })
+        unprotect(store)
+
+        expect(() => typecheck(PositiveItem, Item.create({ value: -1 }))).toThrow(
+            "Value does not respect the refinement predicate"
+        )
+        expect(() => Store.create({ item: Item.create({ value: -1 }) })).toThrow()
+        expect(() => {
+            store.item = Item.create({ value: -1 })
+        }).toThrow()
+        expect(() => {
+            store.items.push(Item.create({ value: -1 }))
+        }).toThrow()
+        expect(getSnapshot(store)).toEqual({ item: { value: 1 }, items: [] })
     })
 }

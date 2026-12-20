@@ -5,6 +5,7 @@ import {
     typeCheckFailure,
     flattenTypeErrors,
     isType,
+    isStateTreeNode,
     TypeFlags,
     IType,
     MstError,
@@ -124,6 +125,15 @@ export class Union<Types extends IAnyType[]> extends BaseType<
         } else {
             return this._types.find(type => type.is(value))
         }
+    }
+
+    validate(value: this["C"] | this["T"], context: IValidationContext): IValidationResult {
+        if (isStateTreeNode(value)) {
+            return this._types.some(type => type.validate(value, context).length === 0)
+                ? typeCheckSuccess()
+                : typeCheckFailure(context, value)
+        }
+        return this.isValidSnapshot(value as this["C"], context)
     }
 
     isValidSnapshot(value: this["C"], context: IValidationContext): IValidationResult {
