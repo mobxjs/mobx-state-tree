@@ -11,6 +11,8 @@ import {
     IObservableMapInitialValues
 } from "mobx"
 import {
+    assertPatchHasValue,
+    assertSupportedOperation,
     canApplyDirectSnapshot,
     ComplexType,
     createObjectNode,
@@ -374,17 +376,26 @@ export class MapType<IT extends IAnyType> extends ComplexType<
     didChange(change: IMapDidChange<string, AnyNode>): void {
         const node = getStateTreeNode(change.object as IAnyStateTreeNode)
         switch (change.type) {
-            case "update":
-                return void node.emitPatch(
-                    {
-                        op: "replace",
-                        path: escapeJsonPath(change.name),
-                        value: change.newValue.snapshot,
-                        oldValue: change.oldValue ? change.oldValue.snapshot : undefined
-                    },
-                    node
-                )
+            case "update": {
+                // A value whose snapshot is `undefined` is dropped from the JSON snapshot, so the
+                // key is a member of the serialized document only while it holds something else.
+                // Going to `undefined` is a `remove`, coming back from it is an `add`, and a
+                // change between two `undefined` snapshots is not a change to the document.
+                const path = escapeJsonPath(change.name)
+                const value = change.newValue.snapshot
+                const oldValue = change.oldValue ? change.oldValue.snapshot : undefined
+                if (value === undefined) {
+                    if (oldValue === undefined) return
+                    return void node.emitPatch({ op: "remove", path, oldValue }, node)
+                }
+                if (oldValue === undefined) {
+                    return void node.emitPatch({ op: "add", path, value, oldValue }, node)
+                }
+                return void node.emitPatch({ op: "replace", path, value, oldValue }, node)
+            }
             case "add":
+                // Same reason as `update`: an `undefined` value has no member to add.
+                if (change.newValue.snapshot === undefined) return
                 return void node.emitPatch(
                     {
                         op: "add",
@@ -398,6 +409,8 @@ export class MapType<IT extends IAnyType> extends ComplexType<
                 // a node got deleted, get the old snapshot and make the node die
                 const oldSnapshot = change.oldValue.snapshot
                 change.oldValue.die()
+                // Same reason as `update`: the key was not in the serialized document.
+                if (oldSnapshot === undefined) return
                 // emit the patch
                 return void node.emitPatch(
                     {
@@ -411,10 +424,21 @@ export class MapType<IT extends IAnyType> extends ComplexType<
     }
 
     applyPatchLocally(node: this["N"], subpath: string, patch: IJsonPatch): void {
+        assertSupportedOperation(patch.op)
         const target = node.storedValue
+        // `replace` and `remove` need a target that exists (RFC 6902 4.2 and 4.3). A key whose
+        // value is `undefined` is missing from the serialized snapshot, so it does not count,
+        // which is the rule model properties follow too.
+        const inSnapshot = target.has(subpath) && node.getChildNode(subpath).snapshot !== undefined
+        if (patch.op !== "add" && !inSnapshot) {
+            throw new MstError(
+                `Cannot apply patch, the key '${subpath}' is not in the map, so there is nothing to ${patch.op}`
+            )
+        }
         switch (patch.op) {
             case "add":
             case "replace":
+                assertPatchHasValue(patch)
                 target.set(subpath, patch.value)
                 break
             case "remove":

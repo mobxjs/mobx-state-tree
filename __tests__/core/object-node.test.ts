@@ -103,10 +103,10 @@ describe("ObjectNode", () => {
                     const node = new ObjectNode(TestModel as any, null, "", {}, { title: "hello" })
                     unprotect(node.root.value) // In order to call applyPatchLocally, the node must be unprotected
                     node.die()
-                    node.applyPatchLocally("", {
+                    node.applyPatchLocally("title", {
                         op: "replace",
-                        path: "",
-                        value: { title: "hello" }
+                        path: "/title",
+                        value: "hello"
                     })
 
                     expect(warnSpy).toHaveBeenCalled()
@@ -128,7 +128,7 @@ describe("ObjectNode", () => {
                                 op: "remove",
                                 path: ""
                             })
-                        }).toThrow("[mobx-state-tree] object does not support operation remove")
+                        }).toThrow("[mobx-state-tree] operation 'remove' is not supported")
                     })
                     it("allows add", () => {
                         const node = new ObjectNode(
@@ -273,12 +273,21 @@ describe("ObjectNode", () => {
             describe("when the path is not specified", () => {
                 it("applies the value as a snapshot", () => {
                     const node = new ObjectNode(TestModel as any, null, "", {}, { title: "hello" })
-                    // Notice we're saying to "remove" the value, but using just a snapshot. This will just apply a snapshot based on how applyPatches runs.
                     // @ts-ignore
-                    node.applyPatches([{ op: "remove", value: { title: "world" } }])
+                    node.applyPatches([{ op: "replace", value: { title: "world" } }])
 
                     // @ts-ignore
                     expect(node.storedValue.title).toBe("world")
+                })
+                it("rejects every operation other than add and replace", () => {
+                    const node = new ObjectNode(TestModel as any, null, "", {}, { title: "hello" })
+
+                    expect(() =>
+                        // @ts-ignore
+                        node.applyPatches([{ op: "remove", value: { title: "world" } }])
+                    ).toThrow("the root of the patch target cannot be removed")
+                    // @ts-ignore
+                    expect(node.storedValue.title).toBe("hello")
                 })
             })
             describe("with correct paths", () => {

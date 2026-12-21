@@ -10,6 +10,8 @@ import {
 } from "mobx"
 import {
     addHiddenFinalProp,
+    assertPatchHasValue,
+    assertSupportedOperation,
     ComplexType,
     convertChildNodesToArray,
     createActionInvoker,
@@ -564,20 +566,40 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
             this.storedValue,
             "@APPLY_PATCHES",
             (patches: IJsonPatch[]) => {
-                patches.forEach(patch => {
-                    if (!patch.path) {
-                        self.type.applySnapshot(self, patch.value)
-                        return
+                // A patch document is all-or-nothing (RFC 6902 section 5): when one operation fails,
+                // the ones before it must not stay applied. Restore the snapshot the document
+                // started from, then report the failure.
+                const restorePoint = patches.length > 1 ? (self.getSnapshot() as any) : undefined
+                try {
+                    patches.forEach(patch => {
+                        if (!patch.path) {
+                            // The whole document: `add` and `replace` both set it (RFC 6902 4.1,
+                            // 4.3), and there is no parent to remove it from.
+                            assertSupportedOperation(patch.op)
+                            if (patch.op === "remove") {
+                                throw new MstError(
+                                    "Cannot apply patch, the root of the patch target cannot be removed"
+                                )
+                            }
+                            assertPatchHasValue(patch)
+                            self.type.applySnapshot(self, patch.value)
+                            return
+                        }
+                        const parts = splitJsonPath(patch.path)
+                        const node = resolveNodeByPathParts(
+                            self,
+                            parts.slice(0, -1),
+                            true,
+                            !stringStartsWith(patch.path, "/")
+                        ) as AnyObjectNode
+                        node.applyPatchLocally(parts[parts.length - 1], patch)
+                    })
+                } catch (e) {
+                    if (restorePoint !== undefined) {
+                        self.type.applySnapshot(self, restorePoint)
                     }
-                    const parts = splitJsonPath(patch.path)
-                    const node = resolveNodeByPathParts(
-                        self,
-                        parts.slice(0, -1),
-                        true,
-                        !stringStartsWith(patch.path, "/")
-                    ) as AnyObjectNode
-                    node.applyPatchLocally(parts[parts.length - 1], patch)
-                })
+                    throw e
+                }
             }
         )
         this._applySnapshot = createActionInvoker(
