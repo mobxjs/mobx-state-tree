@@ -51,6 +51,7 @@ With no snapshot processor in the tree, and patches recorded after this release,
 - `replace` and `remove` need a target that exists: a property or map key present in the snapshot, or an array index inside the array. `add` at an index equal to the length appends.
 - An array index is a non-negative decimal integer. `-` addresses one past the end and only `add` may use it.
 - `test`, `move` and `copy` are not implemented, and throw instead of being ignored.
-- A patch array is one document: when an operation fails, the earlier ones are rolled back and none stay applied.
+- A patch array is one document: when an operation fails, the earlier ones are rolled back and none stay applied. The rollback applies the snapshot the document started from, so `onPatch` listeners see the applied operations followed by the patches that undo them, and a node that an applied operation removed is created again without its volatile state.
+- `remove` on a `types.optional` property is allowed and resets that property to its default value in the instance and snapshot, even though a plain JSON replayer deletes the key.
 
 When you do need to move state between snapshots, `applySnapshot` and `getSnapshot` remain the safe pair.

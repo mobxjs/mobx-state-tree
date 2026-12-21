@@ -817,12 +817,11 @@ export class ModelType<
                     `Cannot apply patch, '${patch.op}' requires a value; use 'remove' to set the property '${subpath}' to undefined`
                 )
             }
-        } else if (patch.op !== "add" && subpath) {
-            // Not a model property, so not a member of the JSON snapshot either. Adding one would
-            // create state no snapshot and no patch would ever describe, so it stays rejected here.
-            throw new MstError(
-                `Cannot apply patch, '${subpath}' is not a property of this model, so there is nothing to ${patch.op}`
-            )
+        } else {
+            // Not a model property, so not a member of the JSON snapshot either. `add` is rejected
+            // as well: it would set a plain property on the instance that no snapshot and no patch
+            // would ever describe.
+            throw new MstError(`Cannot apply patch, '${subpath}' is not a property of this model`)
         }
         ;(node.storedValue as any)[subpath] = patch.op === "remove" ? undefined : patch.value
     }

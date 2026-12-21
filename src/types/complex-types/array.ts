@@ -64,13 +64,14 @@ function jsonValue(value: any): any {
 }
 
 /**
- * The reverse of `jsonValue`, for the child types that also accept `undefined`: a patch decoded
- * from JSON carries `null` where the instance keeps `undefined`.
+ * The reverse of `jsonValue`, for the child types that accept `undefined` but not `null`: a patch
+ * decoded from JSON carries `null` where the instance keeps `undefined`. A type that accepts both
+ * keeps the `null` it was given.
  *
  * @hidden
  */
 function decodeArrayPatchValue(subType: IAnyType, value: any): any {
-    if (value === null && subType.is(undefined)) return undefined
+    if (value === null && subType.is(undefined) && !subType.is(null)) return undefined
     return value
 }
 
@@ -258,7 +259,8 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
                         op: "replace",
                         path: "" + change.index,
                         value: jsonValue(change.newValue.snapshot),
-                        oldValue: change.oldValue ? change.oldValue.snapshot : undefined
+                        // The inverse patch puts this back, so it needs a `value` member too.
+                        oldValue: jsonValue(change.oldValue ? change.oldValue.snapshot : undefined)
                     },
                     node
                 )
@@ -268,7 +270,10 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
                     return void node.emitPatch(
                         {
                             op: "replace",
-                            value: node.snapshot.map(jsonValue),
+                            // Not `jsonValue`: this value reaches the array through its parent, where
+                            // nothing decodes `null`, and `JSON.stringify` already writes an
+                            // `undefined` array item as `null`.
+                            value: node.snapshot,
                             oldValue: change.removed.map(node => node.snapshot)
                         },
                         node
@@ -280,7 +285,7 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
                         {
                             op: "remove",
                             path: "" + (change.index + i),
-                            oldValue: change.removed[i].snapshot
+                            oldValue: jsonValue(change.removed[i].snapshot)
                         },
                         node
                     )

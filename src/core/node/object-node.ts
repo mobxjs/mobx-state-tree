@@ -10,6 +10,8 @@ import {
 } from "mobx"
 import {
     addHiddenFinalProp,
+    assertPatchHasValue,
+    assertSupportedOperation,
     ComplexType,
     convertChildNodesToArray,
     createActionInvoker,
@@ -569,6 +571,15 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
                 try {
                     patches.forEach(patch => {
                         if (!patch.path) {
+                            // The whole document: `add` and `replace` both set it (RFC 6902 4.1,
+                            // 4.3), and there is no parent to remove it from.
+                            assertSupportedOperation(patch.op)
+                            if (patch.op === "remove") {
+                                throw new MstError(
+                                    "Cannot apply patch, the root of the patch target cannot be removed"
+                                )
+                            }
+                            assertPatchHasValue(patch)
                             self.type.applySnapshot(self, patch.value)
                             return
                         }
