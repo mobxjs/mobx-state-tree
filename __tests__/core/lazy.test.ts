@@ -1,5 +1,5 @@
 import { when } from "mobx"
-import { getRoot, types } from "../../src"
+import { getRoot, getSnapshot, isStateTreeNode, types } from "../../src"
 import { expect, test } from "bun:test"
 
 interface IRootModel {
@@ -102,4 +102,41 @@ test("maintains the tree structure when loaded", async () => {
     })
 
     await expect(promise).resolves.toBe(30)
+})
+
+test("the documented report example exposes views once the type loads", async () => {
+    let loadCount = 0
+    const Report = types.model({ title: types.string, count: types.number }).views(self => ({
+        get summary() {
+            return `${self.title}: ${self.count}`
+        }
+    }))
+
+    const Store = types
+        .model({
+            reportVisible: false,
+            report: types.lazy<typeof Report, { reportVisible: boolean }>("report", {
+                loadType: () => {
+                    loadCount++
+                    return Promise.resolve(Report)
+                },
+                shouldLoadPredicate: parent => parent.reportVisible
+            })
+        })
+        .actions(self => ({
+            openReport() {
+                self.reportVisible = true
+            }
+        }))
+
+    const store = Store.create({ report: { title: "Orders", count: 3 } })
+    expect(store.report.title).toBe("Orders")
+    expect(isStateTreeNode(store.report)).toBe(false)
+    expect(loadCount).toBe(0)
+
+    store.openReport()
+    await when(() => isStateTreeNode(store.report), { timeout: 2000 })
+    expect(store.report.summary).toBe("Orders: 3")
+    expect(loadCount).toBe(1)
+    expect(getSnapshot(store).report).toEqual({ title: "Orders", count: 3 })
 })
