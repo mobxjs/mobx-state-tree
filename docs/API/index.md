@@ -2560,7 +2560,7 @@ Frozen properties can be defined in three different ways
 Example:
 ```ts
 const GameCharacter = types.model({
-  name: string,
+  name: types.string,
   location: types.frozen({ x: 0, y: 0})
 })
 
@@ -2612,7 +2612,7 @@ Frozen properties can be defined in three different ways
 Example:
 ```ts
 const GameCharacter = types.model({
-  name: string,
+  name: types.string,
   location: types.frozen({ x: 0, y: 0})
 })
 
@@ -2664,7 +2664,7 @@ Frozen properties can be defined in three different ways
 Example:
 ```ts
 const GameCharacter = types.model({
-  name: string,
+  name: types.string,
   location: types.frozen({ x: 0, y: 0})
 })
 
@@ -4414,14 +4414,14 @@ interface BackendTodo {
 
 const Todo2 = types.snapshotProcessor(Todo1, {
     // from snapshot to instance
-    preProcessor(snapshot: BackendTodo) {
+    preProcessor(sn: BackendTodo) {
         return {
-            text: sn.text || "";
+            text: sn.text || ""
         }
     },
 
     // from instance to snapshot
-    postProcessor(snapshot, node): BackendTodo {
+    postProcessor(sn, node): BackendTodo {
         return {
             text: !sn.text ? null : sn.text
         }

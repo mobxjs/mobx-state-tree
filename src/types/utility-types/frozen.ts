@@ -76,7 +76,7 @@ export function frozen<T = any>(): IType<T, T, T> // do not assume undefined by 
  * Example:
  * ```ts
  * const GameCharacter = types.model({
- *   name: string,
+ *   name: types.string,
  *   location: types.frozen({ x: 0, y: 0})
  * })
  *
