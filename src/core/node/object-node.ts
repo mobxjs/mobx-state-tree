@@ -126,6 +126,8 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
     private _endOfActionCallbacks?: Array<() => void> = undefined
 
     private _observableInstanceState = ObservableInstanceLifecycle.UNINITIALIZED
+    // an already instantiated node was attached below this node before it was instantiated itself
+    private _hasInstantiatedDescendant = false
     private _childNodes: IChildNodesMap
     private _initialSnapshot: C
     private _cachedInitialSnapshot?: S = undefined
@@ -201,6 +203,14 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
         } else {
             parent.root.identifierCache!.addNodeToCache(this)
         }
+
+        if (
+            this._hasInstantiatedDescendant &&
+            parent &&
+            parent._observableInstanceState !== ObservableInstanceLifecycle.UNINITIALIZED
+        ) {
+            this.createObservableInstance()
+        }
     }
 
     createObservableInstanceIfNeeded(fireHooks = true): void {
@@ -239,9 +249,14 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
         }
 
         // initialize the uninitialized parent chain from parent to child
+        const createdParents: AnyObjectNode[] = []
         for (const p of parentChain) {
-            // delay firing hooks until after all parents have been created
-            p.createObservableInstanceIfNeeded(false)
+            // a parent can already be created, including its hooks, together with its own parent
+            if (p._observableInstanceState === ObservableInstanceLifecycle.UNINITIALIZED) {
+                // delay firing hooks until after all parents have been created
+                p.createObservableInstance(false)
+                createdParents.unshift(p)
+            }
         }
 
         const type = this.type
@@ -262,6 +277,16 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
 
         this._observableInstanceState = ObservableInstanceLifecycle.CREATED
 
+        if (this._hasInstantiatedDescendant) {
+            // an instantiated node needs an instantiated parent chain, otherwise its changes
+            // are not picked up by the snapshots of its parents
+            for (const child of this.getChildren()) {
+                if (child instanceof ObjectNode && child._hasInstantiatedDescendant) {
+                    child.createObservableInstanceIfNeeded()
+                }
+            }
+        }
+
         // NOTE: we need to touch snapshot, because non-observable
         // "_observableInstanceState" field was touched
         ;(this._snapshotComputed as any).trackAndCompute()
@@ -277,7 +302,7 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
             this.finalizeCreation()
 
             // fire the hooks of the parents that we created
-            for (const p of parentChain.reverse()) {
+            for (const p of createdParents) {
                 p.fireHook(Hook.afterCreate)
                 // This will call afterAttach on the child if necessary
                 p.finalizeCreation()
@@ -376,10 +401,23 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
             this.environment = undefined // will use root's
             newParent.root.identifierCache!.mergeCache(this)
             this.baseSetParent(newParent, subpath)
+            newParent.markInstantiatedDescendant()
             this.fireHook(Hook.afterAttach)
         } else if (subpathChanged) {
             // moving to a new subpath on the same parent
             this.baseSetParent(this.parent, subpath)
+        }
+    }
+
+    private markInstantiatedDescendant(): void {
+        let node: AnyObjectNode | null = this
+        while (
+            node &&
+            node._observableInstanceState === ObservableInstanceLifecycle.UNINITIALIZED &&
+            !node._hasInstantiatedDescendant
+        ) {
+            node._hasInstantiatedDescendant = true
+            node = node.parent
         }
     }
 
