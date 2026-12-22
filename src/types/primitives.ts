@@ -240,6 +240,8 @@ _DatePrimitive.getSnapshot = function (node: AnyNode) {
 
 /**
  * `types.Date` - Creates a type that can only contain a javascript Date value.
+ * Snapshots serialize to a number (unix milliseconds timestamp) and deserialize from a number or a Date.
+ * This is also the value that `postProcessSnapshot` and snapshot processors receive.
  *
  * Example:
  * ```ts
@@ -247,7 +249,8 @@ _DatePrimitive.getSnapshot = function (node: AnyNode) {
  *   timestamp: types.Date,
  * })
  *
- * LogLine.create({ timestamp: new Date() })
+ * const logLine = LogLine.create({ timestamp: new Date() })
+ * getSnapshot(logLine).timestamp // 1699504649386 (number)
  * ```
  */
 export const DatePrimitive: IType<number | Date, number, Date> = _DatePrimitive
