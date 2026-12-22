@@ -221,7 +221,8 @@ export abstract class BaseReferenceType<IT extends IAnyComplexType> extends Simp
 
     private addTargetNodeWatcher(
         storedRefNode: this["N"],
-        referenceId: ReferenceIdentifier
+        referenceId: ReferenceIdentifier,
+        watchReplacement?: () => void
     ): IDisposer | undefined {
         // this will make sure the target node becomes created
         const refTargetValue = this.getValue(storedRefNode)
@@ -233,6 +234,20 @@ export abstract class BaseReferenceType<IT extends IAnyComplexType> extends Simp
         const hookHandler = (_: AnyNode, refTargetNodeHook: Hook) => {
             const cause = getInvalidationCause(refTargetNodeHook)
             if (!cause) {
+                return
+            }
+            // the target was already moved out of the reference's tree and another node with
+            // the same identifier took its place, so the reference is still valid
+            if (
+                watchReplacement &&
+                storedRefNode.parent &&
+                refTargetNode.root !== storedRefNode.root &&
+                storedRefNode.root.identifierCache!.has(
+                    this.targetType,
+                    normalizeIdentifier(referenceId)
+                )
+            ) {
+                watchReplacement()
                 return
             }
             this.fireInvalidated(cause, storedRefNode, referenceId, refTargetNode)
@@ -327,7 +342,8 @@ export abstract class BaseReferenceType<IT extends IAnyComplexType> extends Simp
                 } else {
                     onRefTargetDestroyedHookDisposer = this.addTargetNodeWatcher(
                         storedRefNode,
-                        identifier
+                        identifier,
+                        customGetSet ? undefined : () => startWatching(false)
                     )
                 }
             }
