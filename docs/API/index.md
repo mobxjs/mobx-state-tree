@@ -3602,6 +3602,11 @@ ___
 
 *Defined in [src/types/utility-types/lazy.ts:22](https://github.com/mobxjs/mobx-state-tree/blob/6c2cad97/src/types/utility-types/lazy.ts#L22)*
 
+`types.lazy` asynchronously loads a type when its parent satisfies a predicate.
+Until the load completes, instances hold frozen, serializable snapshots.
+
+See [loading a model on demand](/overview/types#loading-a-model-on-demand) for an example.
+
 **Type parameters:**
 
 ▪ **T**: *[IType](interfaces/itype.md)‹any, any, any›*

@@ -19,6 +19,12 @@ interface LazyOptions<T extends IType<any, any, any>, U> {
     shouldLoadPredicate: (parent: U) => boolean
 }
 
+/**
+ * `types.lazy` asynchronously loads a type when its parent satisfies a predicate.
+ * Until the load completes, instances hold frozen, serializable snapshots.
+ *
+ * See [loading a model on demand](/overview/types#loading-a-model-on-demand) for an example.
+ */
 export function lazy<T extends IType<any, any, any>, U>(
     name: string,
     options: LazyOptions<T, U>

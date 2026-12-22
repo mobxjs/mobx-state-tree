@@ -56,6 +56,7 @@ Note that since MST v3 `types.array` and `types.map` are wrapped in `types.optio
 -   [`types.null`](/API/#const-nulltype) the type of `null`.
 -   [`types.undefined`](/API/#const-undefinedtype) the type of `undefined`.
 -   [`types.late(() => type)`](/API/#late) can be used to create recursive or circular types, or types that are spread over files in such a way that circular dependencies between files would be an issue otherwise.
+-   [`types.lazy(name, options)`](/API/#lazy) asynchronously loads a type when needed. See [loading a model on demand](#loading-a-model-on-demand) for an example.
 -   [`types.frozen(subType? | defaultValue?)`](/API/#frozen) Accepts any kind of serializable value (both primitive and complex), but assumes that the value itself is **immutable** and **serializable**.
     `frozen` can be invoked in a few different ways:
     -   `types.frozen()` - behaves the same as types.frozen in MST 2.
@@ -87,6 +88,46 @@ Note that since MST v3 `types.array` and `types.map` are wrapped in `types.optio
         }
     })
     ```
+
+### Loading a model on demand
+
+Use `types.lazy` to defer loading a model until a condition in its parent becomes true (for example, when a report panel is opened). The lazy type accepts a serializable snapshot immediately. Until the type has loaded, the value is a frozen snapshot and the model's views and actions are unavailable.
+
+```ts
+import { when } from "mobx"
+import { isStateTreeNode, types } from "mobx-state-tree"
+
+const Report = types
+    .model({ title: types.string, count: types.number })
+    .views(self => ({
+        get summary() {
+            return `${self.title}: ${self.count}`
+        }
+    }))
+
+const Store = types
+    .model({
+        reportVisible: false,
+        report: types.lazy<typeof Report, { reportVisible: boolean }>("report", {
+            loadType: () => Promise.resolve(Report),
+            shouldLoadPredicate: parent => parent.reportVisible
+        })
+    })
+    .actions(self => ({
+        openReport() {
+            self.reportVisible = true
+        }
+    }))
+
+const store = Store.create({ report: { title: "Orders", count: 3 } })
+console.log(store.report.title) // Orders (from the snapshot)
+
+store.openReport()
+await when(() => isStateTreeNode(store.report))
+console.log(store.report.summary) // Orders: 3 (from the loaded model)
+```
+
+For code splitting, replace `loadType` with a dynamic import that resolves to the MST type, such as `() => import("./report").then(module => module.Report)`. The first pending instance whose predicate is true triggers the load for the lazy type. Its pending instances are then replaced with model instances using their snapshots, and subsequent instances use the loaded type directly.
 
 ## Property types
 
