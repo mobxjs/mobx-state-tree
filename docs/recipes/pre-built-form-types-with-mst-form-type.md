@@ -85,8 +85,8 @@ const MyForm = () => {
     setPlanValue(value)
   }
 
+  // useForm hook provides a form instance to hold field status
   return (
-    {/* useForm hook provides a form instance to hold field status */}
     <Form form={form} onFinish={onFinish}>
       {/* field need name props for form instance */}
       <Form.Item
@@ -268,8 +268,8 @@ const MyForm = () => {
     console.log('Received values:', model.form.submit())
   }
 
+  // no form instance need
   return (
-    {/* no form instance need */}
     <Form onFinish={onFinish}>
       {/* get field status from MST */}
       <Form.Item

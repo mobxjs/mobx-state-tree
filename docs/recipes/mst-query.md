@@ -105,7 +105,7 @@ const TodoStore = t
 
         const oldTodo = self.todos.get(todoId);
         if (!oldTodo) {
-          self.todos.put({ todo });
+          self.todos.put(todo);
         } else {
           self.todos.put({ ...getSnapshot(oldTodo), ...todo });
         }
@@ -188,11 +188,11 @@ const TodoAddMutation = createMutation("TodoAddMutation", {
 const TodoStore = createModelStore("TodoStore", Todo)
   .props({
     todoListQuery: TodoListQuery,
-    todoAddMutation: todoAddMutation
+    todoAddMutation: TodoAddMutation
   })
   .actions(self => ({
     afterCreate() {
-      onMutate(self.todoAdd, (result) => {
+      onMutate(self.todoAddMutation, (result) => {
         // Call invalidate to refetch the list...
         self.todoListQuery.invalidate();
 
@@ -224,7 +224,7 @@ const TodoStore = createModelStore("TodoStore", Todo)
     todoUpdateMutation: TodoUpdateMutation
   })
   .volatile(self => ({
-    permssionError: '',
+    permissionError: '',
     updateResult: null
   }))
   .actions(self => ({
@@ -241,7 +241,7 @@ const TodoStore = createModelStore("TodoStore", Todo)
       }
 
       self.updateResult = updateResult;
-    });
+    })
   }));
 
 const TodoLoader = async (id) => {
@@ -269,7 +269,7 @@ The imperative API supports most of the features in mst-query. However, automati
 Optimistic updates are important for a UI to feel responsive. You achieve this in mst-query by passing your update to the `optimisticUpdate` option in `mutate`. When the mutate call resolves, whether successfully or not, the optimistic update is automatically rolled back.
 
 ```ts
-const serverTodo = yield self.todoAddMutation.mutate({
+const { data: serverTodo } = yield self.todoAddMutation.mutate({
   request: data,
   optimisticUpdate() {
     // createModelStore provides a merge action that you can use to manually create models
@@ -280,11 +280,11 @@ const serverTodo = yield self.todoAddMutation.mutate({
       createdBy: loggedInUserId
     });
 
-    todoStore.todoListQuery.push(clientTodo);
+    todoStore.todoListQuery.data.push(clientTodo);
   }
 });
 
-todoStore.todoListQuery.push(serverTodo);
+todoStore.todoListQuery.data.push(serverTodo);
 ```
 
 ## Garbage collection
