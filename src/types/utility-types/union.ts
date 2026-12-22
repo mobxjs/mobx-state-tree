@@ -114,6 +114,17 @@ export class Union<Types extends IAnyType[]> extends BaseType<
             return this._dispatcher(value)
         }
 
+        // undefined / null go to the undefined / null type (e.g. of types.maybe), even if another
+        // type such as a snapshotProcessor also accepts them (fix for #1547)
+        if (value === undefined || value === null) {
+            const emptyType = this._types.find(
+                type => (type.flags & (TypeFlags.Undefined | TypeFlags.Null)) > 0 && type.is(value)
+            )
+            if (emptyType) {
+                return emptyType
+            }
+        }
+
         // find the most accommodating type
         // if we are using reconciliation try the current node type first (fix for #1045)
         if (reconcileCurrentType) {

@@ -11,7 +11,8 @@ import {
     getNodeId,
     Instance,
     onSnapshot,
-    destroy
+    destroy,
+    isAlive
 } from "../../src"
 import { describe, expect, jest, test } from "bun:test"
 
@@ -935,6 +936,65 @@ describe("snapshotProcessor", () => {
         expect(store.item?.x).toBe(1)
         store.setItem(undefined)
         expect(store.item).toBeUndefined()
+    })
+
+    describe("1547 - preProcessor that returns a new object for undefined/null", () => {
+        const SP = types.snapshotProcessor(types.model({ name: "" }), {
+            preProcessor(sn: any) {
+                return { ...sn }
+            }
+        })
+        const Store = types
+            .model({ item: types.maybe(SP), nullItem: types.maybeNull(SP) })
+            .actions(self => ({
+                setItem(item: any) {
+                    self.item = item
+                },
+                setNullItem(item: any) {
+                    self.nullItem = item
+                }
+            }))
+
+        test("maybe is created as undefined and maybeNull as null", () => {
+            const store = Store.create({})
+            expect(store.item).toBeUndefined()
+            expect(store.nullItem).toBeNull()
+            expect(getSnapshot(store)).toEqual({ item: undefined, nullItem: null })
+        })
+
+        test("destroy() removes the node without emitting a snapshot for it", () => {
+            const store = Store.create({ item: { name: "a" } })
+            const item = store.item!
+            const onItemSnapshot = jest.fn()
+            onSnapshot(item, onItemSnapshot)
+            unprotect(store)
+            destroy(item)
+            expect(store.item).toBeUndefined()
+            expect(isAlive(item)).toBe(false)
+            expect(onItemSnapshot).not.toHaveBeenCalled()
+        })
+
+        test("setting undefined destroys the node without emitting a snapshot for it", () => {
+            const store = Store.create({ item: { name: "a" } })
+            const item = store.item!
+            const onItemSnapshot = jest.fn()
+            onSnapshot(item, onItemSnapshot)
+            store.setItem(undefined)
+            expect(store.item).toBeUndefined()
+            expect(isAlive(item)).toBe(false)
+            expect(onItemSnapshot).not.toHaveBeenCalled()
+        })
+
+        test("setting null destroys the node without emitting a snapshot for it", () => {
+            const store = Store.create({ nullItem: { name: "a" } })
+            const item = store.nullItem!
+            const onItemSnapshot = jest.fn()
+            onSnapshot(item, onItemSnapshot)
+            store.setNullItem(null)
+            expect(store.nullItem).toBeNull()
+            expect(isAlive(item)).toBe(false)
+            expect(onItemSnapshot).not.toHaveBeenCalled()
+        })
     })
 
     test("1849 - Wrapped unions don't cause infinite recursion", () => {
