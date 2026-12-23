@@ -1,6 +1,10 @@
 import { observable } from "mobx"
 import {
     types,
+    addDisposer,
+    getRoot,
+    isAlive,
+    setLivelinessChecking,
     getSnapshot,
     unprotect,
     cast,
@@ -13,7 +17,7 @@ import {
     onSnapshot,
     destroy
 } from "../../src"
-import { describe, expect, jest, test } from "bun:test"
+import { beforeEach, describe, expect, jest, test } from "bun:test"
 
 describe("snapshotProcessor", () => {
     describe("over a model type", () => {
@@ -537,6 +541,138 @@ describe("snapshotProcessor", () => {
         postProcessor.mockClear()
         destroy(task)
         expect(postProcessor).not.toHaveBeenCalled()
+    })
+
+    describe("2136 - destroying a tree with a post-processed node that was never read", () => {
+        const events: string[] = []
+        beforeEach(() => {
+            events.length = 0
+        })
+
+        const Processed = types.snapshotProcessor(
+            types.model({ e: "" }).actions(self => ({
+                afterCreate() {
+                    events.push("afterCreate")
+                    addDisposer(self, () => events.push("disposer"))
+                },
+                afterAttach() {
+                    events.push("afterAttach")
+                },
+                beforeDestroy() {
+                    events.push("beforeDestroy")
+                }
+            })),
+            {
+                preProcessor: (e: string) => ({ e }),
+                postProcessor: snapshot => snapshot.e
+            }
+        )
+        const Parent = types.model({ d: Processed })
+        const Item = types.model({ b: "b", c: types.optional(Parent, { d: "default" }) })
+        const created = ["afterCreate", "afterAttach"]
+        const destroyed = ["beforeDestroy", "disposer"]
+
+        test("applySnapshot removing an array item", () => {
+            const store = types.array(Item).create([{}])
+            applySnapshot(store, [])
+            expect(getSnapshot(store)).toEqual([])
+            expect(events).toEqual([...created, ...destroyed])
+        })
+
+        test("destroying the root", () => {
+            const store = types.model({ item: Item }).create({ item: {} })
+            destroy(store)
+            expect(isAlive(store)).toBe(false)
+            expect(getSnapshot(store)).toEqual({ item: { b: "b", c: { d: "default" } } })
+            expect(events).toEqual([...created, ...destroyed])
+        })
+
+        test("inside an array and a map", () => {
+            const snapshot = { list: [{ d: "a" }], map: { b: { d: "b" } } }
+            const store = types
+                .model({ list: types.array(Parent), map: types.map(Parent) })
+                .create(snapshot)
+            destroy(store)
+            expect(getSnapshot(store)).toEqual(snapshot)
+            expect(events).toEqual([...created, ...created, ...destroyed, ...destroyed])
+        })
+
+        test("when a parent hook adds and removes post-processed nodes", () => {
+            const Hooked = types
+                .model({ list: types.array(Item), removed: types.maybe(Parent), c: Parent })
+                .actions(self => ({
+                    afterCreate() {
+                        self.list.push({})
+                        self.removed = undefined
+                    }
+                }))
+            const store = types
+                .model({ hooked: Hooked })
+                .create({ hooked: { removed: { d: "a" }, c: { d: "b" } } })
+            setLivelinessChecking("error")
+            try {
+                destroy(store)
+            } finally {
+                setLivelinessChecking("warn")
+            }
+            expect(getSnapshot(store)).toEqual({
+                hooked: {
+                    list: [{ b: "b", c: { d: "default" } }],
+                    removed: undefined,
+                    c: { d: "b" }
+                }
+            })
+            expect(events).toEqual([
+                // the removed node
+                "afterCreate",
+                ...destroyed,
+                ...created,
+                ...created,
+                ...destroyed,
+                ...destroyed
+            ])
+        })
+
+        test("when a beforeDestroy hook in an attached tree adds a post-processed node", () => {
+            const Attached = types.model({ c: Parent, list: types.array(Item) }).actions(self => ({
+                beforeDestroy() {
+                    self.list.push({})
+                }
+            }))
+            const store = types
+                .model({ parent: types.model({ attached: types.maybe(Attached) }) })
+                .create({ parent: {} })
+            unprotect(store)
+            store.parent.attached = Attached.create({ c: { d: "a" } })
+            destroy(store)
+            expect(getSnapshot(store)).toEqual({
+                parent: { attached: { c: { d: "a" }, list: [{ b: "b", c: { d: "default" } }] } }
+            })
+        })
+
+        test("when its hook creates another node that was never read", () => {
+            const Reader = types.snapshotProcessor(
+                types.model({}).actions(self => ({
+                    afterAttach() {
+                        getRoot<any>(self).other.child.e
+                    }
+                })),
+                { postProcessor: snapshot => snapshot }
+            )
+            const Child = types.model({ e: "" }).actions(self => ({
+                afterCreate() {
+                    addDisposer(self, () => events.push("disposer"))
+                }
+            }))
+            const store = types
+                .model({
+                    other: types.model({ child: Child }),
+                    item: types.model({ reader: Reader })
+                })
+                .create({ other: { child: {} }, item: { reader: {} } })
+            destroy(store)
+            expect(events).toEqual(["disposer"])
+        })
     })
 
     describe("assigning instances works", () => {

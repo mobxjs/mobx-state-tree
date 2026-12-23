@@ -103,6 +103,8 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
     isProtectionEnabled = true
     middlewares?: IMiddleware[] = undefined
     hasSnapshotPostProcessor = false
+    // true when any node below this one has (or had) a snapshot post-processor
+    private _hasSnapshotPostProcessorBelow = false
     // the outermost snapshotProcessor this node was created through, used by clone()
     snapshotProcessorType?: IAnyType = undefined
 
@@ -372,6 +374,9 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
         }
 
         if (parentChanged) {
+            if (this.hasSnapshotPostProcessor || this._hasSnapshotPostProcessorBelow) {
+                newParent.markSnapshotPostProcessorBelow()
+            }
             // attach to new parent
             this.environment = undefined // will use root's
             newParent.root.identifierCache!.mergeCache(this)
@@ -597,12 +602,45 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
 
     die(): void {
         if (!this.isAlive || this.state === NodeLifeCycle.DETACHING) return
+        this.createInstancesNeededForSnapshot()
+        // the hooks of an instance created above might have destroyed this node already
+        if (!this.isAlive) return
         this.aboutToDie()
+        // beforeDestroy hooks might have added new nodes
+        this.createInstancesNeededForSnapshot()
         this.finalizeDeath()
+    }
+
+    markSnapshotPostProcessorBelow(): void {
+        let node: AnyObjectNode | null = this
+        while (node && !node._hasSnapshotPostProcessorBelow) {
+            node._hasSnapshotPostProcessorBelow = true
+            node = node.parent
+        }
+    }
+
+    // finalizeDeath reads the snapshot of every node, which creates the instance of a node with a
+    // post-processor. Do that before any node in the tree dies, so its hooks and disposers run too
+    private createInstancesNeededForSnapshot(): void {
+        if (this.hasSnapshotPostProcessor) {
+            this.createObservableInstanceIfNeeded()
+        }
+        // the hooks of a created instance might have removed this node
+        if (!this.isAlive || !this._hasSnapshotPostProcessorBelow) return
+        for (const node of this.getChildren()) {
+            if (node instanceof ObjectNode) node.createInstancesNeededForSnapshot()
+        }
     }
 
     aboutToDie(): void {
         if (this._observableInstanceState === ObservableInstanceLifecycle.UNINITIALIZED) {
+            // this node might have been added by a hook after die() checked its parent
+            this.createInstancesNeededForSnapshot()
+        }
+        if (
+            !this.isAlive ||
+            this._observableInstanceState === ObservableInstanceLifecycle.UNINITIALIZED
+        ) {
             return
         }
 

@@ -85,6 +85,7 @@ class SnapshotProcessor<IT extends IAnyType, CustomC, CustomS> extends BaseType<
         if (node instanceof ObjectNode) {
             node.hasSnapshotPostProcessor = !!this._processors.postProcessor
             node.snapshotProcessorType = this
+            if (node.hasSnapshotPostProcessor) node.parent?.markSnapshotPostProcessorBelow()
         }
         const oldGetSnapshot = node.getSnapshot
         node.getSnapshot = () => this.postProcessSnapshot(oldGetSnapshot.call(node), node) as any
