@@ -167,7 +167,6 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
         const node = getStateTreeNode(change.object as IStateTreeNode<this>)
         node.assertWritable({ subpath: "" + change.index })
         const subType = (node.type as this)._subType
-        const childNodes = node.getChildren()
 
         switch (change.type) {
             case "update":
@@ -177,7 +176,7 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
                     const updatedNodes = reconcileArrayChildren(
                         node,
                         subType,
-                        [childNodes[change.index]],
+                        [node.getChildNode("" + change.index)],
                         [change.newValue],
                         [change.index]
                     )
@@ -189,6 +188,7 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
                 break
             case "splice":
                 {
+                    const childNodes = node.getChildren()
                     const { index, removedCount, added } = change
 
                     const addedNodes = reconcileArrayChildren(

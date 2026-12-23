@@ -1,5 +1,6 @@
 import { getSnapshot, applySnapshot, unprotect, types } from "../../src"
-import { expect, test } from "bun:test"
+import { ObjectNode } from "../../src/internal"
+import { expect, spyOn, test } from "bun:test"
 
 test("it should avoid processing patch if is exactly the current one in applySnapshot", () => {
     const Model = types.model({
@@ -82,4 +83,40 @@ test("it should only validate changed array items when applying a parent snapsho
         expect(validationCalls).toBe(1)
     }
     expect(getSnapshot(store)).toEqual(snapshot)
+})
+
+test("it should not copy all array children for every entry update in a same-length applySnapshot", () => {
+    const Item = types.model({
+        id: types.identifierNumber,
+        value: types.number
+    })
+    const ProcessedItem = types.snapshotProcessor(Item, {})
+    const Store = types.model({
+        items: types.array(ProcessedItem)
+    })
+
+    const size = 50
+    const store = Store.create({
+        items: Array.from({ length: size }, (_, index) => ({ id: index + 1, value: index }))
+    })
+    const nextSnapshot = store.items.map((item, index) => ({
+        ...getSnapshot(item),
+        value: index + 1
+    }))
+
+    const getChildren = spyOn(ObjectNode.prototype, "getChildren")
+    let getChildrenCalls = 0
+    try {
+        applySnapshot(store.items, nextSnapshot)
+        getChildrenCalls = getChildren.mock.calls.length
+    } finally {
+        getChildren.mockRestore()
+    }
+
+    // applySnapshot reads the children once up front. Updating each entry must not
+    // read and copy the whole child array again, which made this O(changes * length).
+    expect(getChildrenCalls).toBe(1)
+    expect(store.items.map(item => item.value)).toEqual(
+        Array.from({ length: size }, (_, index) => index + 1)
+    )
 })
