@@ -188,13 +188,21 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
                 break
             case "splice":
                 {
-                    const childNodes = node.getChildren()
                     const { index, removedCount, added } = change
+                    const length = change.object.length
+                    const shift = added.length - removedCount
+                    // getChildren() copies and unboxes the whole array, so a
+                    // push, pop, or other splice near the end reads only the
+                    // nodes it touches instead.
+                    const touched =
+                        (length - index) * 16 < length
+                            ? readChildNodes(node, index, length)
+                            : node.getChildren().slice(index)
 
                     const addedNodes = reconcileArrayChildren(
                         node,
                         subType,
-                        childNodes.slice(index, index + removedCount),
+                        touched.slice(0, removedCount),
                         added,
                         added.map((_, i) => index + i)
                     )
@@ -204,8 +212,8 @@ export class ArrayType<IT extends IAnyType> extends ComplexType<
                     change.added = addedNodes
 
                     // update paths of remaining items
-                    for (let i = index + removedCount; i < childNodes.length; i++) {
-                        childNodes[i].setParent(node, "" + (i + added.length - removedCount))
+                    for (let i = removedCount; i < touched.length; i++) {
+                        touched[i].setParent(node, "" + (index + i + shift))
                     }
                 }
                 break
@@ -402,6 +410,14 @@ ArrayType.prototype.applySnapshot = action(ArrayType.prototype.applySnapshot)
 export function array<IT extends IAnyType>(subtype: IT): IArrayType<IT> {
     assertIsType(subtype, 1)
     return new ArrayType<IT>(`${subtype.name}[]`, subtype)
+}
+
+function readChildNodes(node: AnyObjectNode, from: number, to: number) {
+    const nodes: AnyNode[] = []
+    for (let i = from; i < to; i++) {
+        nodes.push(node.getChildNode("" + i))
+    }
+    return nodes
 }
 
 function findFirstChangedIndex(childNodes: readonly AnyNode[], snapshot: any[], length: number) {

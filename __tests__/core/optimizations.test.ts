@@ -1,4 +1,13 @@
-import { getSnapshot, applySnapshot, unprotect, types } from "../../src"
+import {
+    getSnapshot,
+    applySnapshot,
+    applyPatch,
+    getPath,
+    onPatch,
+    unprotect,
+    types,
+    IJsonPatch
+} from "../../src"
 import { ObjectNode } from "../../src/internal"
 import { expect, spyOn, test } from "bun:test"
 
@@ -119,4 +128,44 @@ test("it should not copy all array children for every entry update in a same-len
     expect(store.items.map(item => item.value)).toEqual(
         Array.from({ length: size }, (_, index) => index + 1)
     )
+})
+
+test("it should not copy all array children for pushes, pops, and splices near the end", () => {
+    const Item = types.model({
+        id: types.identifier,
+        value: types.number
+    })
+    const Store = types.model({
+        items: types.array(Item)
+    })
+
+    const size = 50
+    const initialItems = Array.from({ length: size }, (_, index) => ({
+        id: `i${index}`,
+        value: index
+    }))
+    const store = Store.create({ items: initialItems })
+    const mirror = Store.create({ items: initialItems })
+    unprotect(store)
+
+    const patches: IJsonPatch[] = []
+    onPatch(store, patch => patches.push(patch))
+    const getChildren = spyOn(ObjectNode.prototype, "getChildren")
+    try {
+        store.items.push({ id: "pushed", value: size })
+        const popped = store.items.pop()
+        expect(popped).toBeDefined()
+        expect(getSnapshot(popped!)).toEqual({ id: "pushed", value: size })
+        store.items.splice(size - 2, 1, { id: "replacement", value: 100 })
+    } finally {
+        getChildren.mockRestore()
+    }
+
+    expect(getChildren.mock.calls.length).toBe(0)
+    expect(store.items.slice(size - 3).map(item => item.id)).toEqual(["i47", "replacement", "i49"])
+    store.items.forEach((item, index) => {
+        expect(getPath(item)).toBe(`/items/${index}`)
+    })
+    applyPatch(mirror, patches)
+    expect(getSnapshot(mirror)).toEqual(getSnapshot(store))
 })
