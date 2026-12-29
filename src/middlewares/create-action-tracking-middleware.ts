@@ -1,6 +1,9 @@
 import { IMiddlewareEvent, IMiddlewareHandler } from "../internal"
 
-const runningActions = new Map<number, { async: boolean; call: IMiddlewareEvent; context: any }>()
+interface RunningAction<T> {
+    context: T
+    async: boolean
+}
 
 export interface IActionTrackingMiddlewareHooks<T> {
     filter?: (call: IMiddlewareEvent) => boolean
@@ -28,6 +31,35 @@ export interface IActionTrackingMiddlewareHooks<T> {
 export function createActionTrackingMiddleware<T = any>(
     hooks: IActionTrackingMiddlewareHooks<T>
 ): IMiddlewareHandler {
+    const runningActions = new Map<number, RunningAction<T>>()
+    // by flow id, the tracked action the flow runs in
+    const runningFlows = new Map<number, { actionId: number; isNested: boolean }>()
+
+    function trackFlow(call: IMiddlewareEvent) {
+        // actions that don't pass the filter are not tracked, so look for the closest one that is
+        let isNested = false
+        let parent = call.parentEvent
+        while (parent && !runningActions.has(parent.id)) {
+            isNested = isNested || parent.type !== "action"
+            parent = parent.parentEvent
+        }
+        if (parent) {
+            runningActions.get(parent.id)!.async = true
+            runningFlows.set(call.id, { actionId: parent.id, isNested })
+        }
+    }
+
+    // stops tracking the action that the flow finishes, if any
+    function takeAction(call: IMiddlewareEvent) {
+        const flow = runningFlows.get(call.id)
+        runningFlows.delete(call.id)
+        // a flow started by another flow of the action does not decide when the action is finished
+        if (!flow || flow.isNested) return
+        const action = runningActions.get(flow.actionId)
+        runningActions.delete(flow.actionId)
+        return action
+    }
+
     return function actionTrackingMiddleware(
         call: IMiddlewareEvent,
         next: (actionCall: IMiddlewareEvent) => any,
@@ -38,15 +70,12 @@ export function createActionTrackingMiddleware<T = any>(
                 if (!hooks.filter || hooks.filter(call) === true) {
                     const context = hooks.onStart(call)
                     hooks.onResume(call, context)
-                    runningActions.set(call.id, {
-                        call,
-                        context,
-                        async: false
-                    })
+                    const action: RunningAction<T> = { context, async: false }
+                    runningActions.set(call.id, action)
                     try {
                         const res = next(call)
                         hooks.onSuspend(call, context)
-                        if (runningActions.get(call.id)!.async === false) {
+                        if (!action.async) {
                             runningActions.delete(call.id)
                             hooks.onSuccess(call, context, res)
                         }
@@ -61,30 +90,30 @@ export function createActionTrackingMiddleware<T = any>(
                 }
             }
             case "flow_spawn": {
-                const root = runningActions.get(call.rootId)!
-                root.async = true
+                trackFlow(call)
                 return next(call)
             }
             case "flow_resume":
             case "flow_resume_error": {
-                const root = runningActions.get(call.rootId)!
-                hooks.onResume(call, root.context)
+                const flow = runningFlows.get(call.id)
+                const action = flow && runningActions.get(flow.actionId)
+                if (!action) return next(call)
+
+                hooks.onResume(call, action.context)
                 try {
                     return next(call)
                 } finally {
-                    hooks.onSuspend(call, root.context)
+                    hooks.onSuspend(call, action.context)
                 }
             }
             case "flow_throw": {
-                const root = runningActions.get(call.rootId)!
-                runningActions.delete(call.rootId)
-                hooks.onFail(call, root.context, call.args[0])
+                const action = takeAction(call)
+                if (action) hooks.onFail(call, action.context, call.args[0])
                 return next(call)
             }
             case "flow_return": {
-                const root = runningActions.get(call.rootId)!
-                runningActions.delete(call.rootId)
-                hooks.onSuccess(call, root.context, call.args[0])
+                const action = takeAction(call)
+                if (action) hooks.onSuccess(call, action.context, call.args[0])
                 return next(call)
             }
         }
