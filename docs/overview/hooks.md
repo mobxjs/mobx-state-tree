@@ -35,6 +35,8 @@ const Todo = types.model("Todo", { done: true }).actions((self) => ({
 
 All hooks can be defined multiple times and can be composed automatically.
 
+When a snapshot or a `types.optional` default factory supplies an existing instance, its `afterAttach` waits until the new parent is initialized. The hook can then access the parent and root.
+
 ## Lifecycle hooks for `types.array`/`types.map`
 
 Hooks for `types.array`/`types.map` can be defined by using the `.hooks(self => ({}))` method.

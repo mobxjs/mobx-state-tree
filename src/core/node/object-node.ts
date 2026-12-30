@@ -126,6 +126,7 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
     private _endOfActionCallbacks?: Array<() => void> = undefined
 
     private _observableInstanceState = ObservableInstanceLifecycle.UNINITIALIZED
+    private _needsAfterAttach = false
     private _childNodes: IChildNodesMap
     private _initialSnapshot: C
     private _cachedInitialSnapshot?: S = undefined
@@ -325,6 +326,7 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
         try {
             this.parent.removeChild(this.subpath)
             this.baseSetParent(null, "")
+            this._needsAfterAttach = false
             this.environment = newEnv
             this.identifierCache = newIdCache
         } finally {
@@ -376,7 +378,15 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
             this.environment = undefined // will use root's
             newParent.root.identifierCache!.mergeCache(this)
             this.baseSetParent(newParent, subpath)
-            this.fireHook(Hook.afterAttach)
+            if (
+                newParent.state < NodeLifeCycle.FINALIZED &&
+                this.state === NodeLifeCycle.FINALIZED
+            ) {
+                // The existing instance is ready, but the parent's observable value is not.
+                this._needsAfterAttach = true
+            } else {
+                this.fireHook(Hook.afterAttach)
+            }
         } else if (subpathChanged) {
             // moving to a new subpath on the same parent
             this.baseSetParent(this.parent, subpath)
@@ -543,6 +553,11 @@ export class ObjectNode<C, S, T> extends BaseNode<C, S, T> {
     }
 
     finalizeCreation(): void {
+        if (this._needsAfterAttach && this.parent?.state === NodeLifeCycle.FINALIZED) {
+            this._needsAfterAttach = false
+            this.fireHook(Hook.afterAttach)
+        }
+
         this.baseFinalizeCreation(() => {
             for (let child of this.getChildren()) {
                 child.finalizeCreation()
